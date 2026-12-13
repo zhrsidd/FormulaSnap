@@ -10,8 +10,24 @@ use tauri::Emitter;
 fn set_always_on_top(window: tauri::WebviewWindow, enabled: bool) {
     let _ = window.set_always_on_top(enabled);
 }
+// Bring the existing window forward, as the global shortcut does.
+fn reveal(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        let _ = app.emit("formulasnap-opened", ());
+    }
+}
+
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Must be the first plugin: a second launch on Windows shows this window and exits.
+    #[cfg(target_os = "windows")]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        reveal(app)
+    }));
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -26,13 +42,7 @@ pub fn run() {
                         });
                     if event.state() == ShortcutState::Pressed && is_active {
                         println!("GLOBAL SHORTCUT FIRED");
-
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.unminimize();
-                            let _ = window.show();
-                            let _ = window.set_focus();
-                            let _ = app.emit("formulasnap-opened", ());
-                        }
+                        reveal(app);
                     }
                 })
                 .build(),

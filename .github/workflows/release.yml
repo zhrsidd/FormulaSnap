@@ -13,8 +13,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: macos-latest
+  # One draft release per push. Both platforms upload into it, and it is only
+  # published once every build and the merged latest.json are complete.
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.release.outputs.release_id }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assign a version for this push
+        run: node scripts/release-version.mjs
+      - name: Create draft release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="v$version" -f target_commitish="$GITHUB_SHA" \
+            -f name="FormulaSnap v$version" -F draft=true -F prerelease=false \
+            -f body="Automatic build from $GITHUB_SHA. For a first installation, download FormulaSnap-macOS.dmg (Mac) or FormulaSnap-Windows-x64-setup.exe (Windows); existing installations update automatically." \
+            --jq .id)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: create-release
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin -- --locked
+          - platform: windows-latest
+            rust-targets: x86_64-pc-windows-msvc
+            args: -- --locked
+    runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +62,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: ${{ matrix.rust-targets }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -33,22 +72,53 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
       - name: Assign a version for this push
         run: node scripts/release-version.mjs
-      - name: Build signed universal macOS release
-        id: build
+      - name: Build signed release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           tagName: v__VERSION__
-          releaseName: FormulaSnap v__VERSION__
-          releaseBody: Automatic build from ${{ github.sha }}. Download the DMG for the first installation; existing updater-enabled installations update automatically.
           releaseDraft: true
-          prerelease: false
-          args: --target universal-apple-darwin -- --locked
+          updaterJsonPreferNsis: true
+          retryAttempts: 1
+          args: ${{ matrix.args }}
+
+  publish:
+    needs: [create-release, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+    steps:
+      - name: Check the updater manifest covers every platform
+        run: |
+          set -euo pipefail
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100")
+          manifest=$(jq -r '.[] | select(.name == "latest.json") | .id' <<<"$assets")
+          test -n "$manifest"
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$manifest" > latest.json
+          for platform in darwin-aarch64 darwin-x86_64 windows-x86_64; do
+            jq -e --arg p "$platform" '.platforms[$p].url and .platforms[$p].signature' latest.json > /dev/null \
+              || { echo "latest.json is missing $platform"; exit 1; }
+          done
+      - name: Add download copies with stable names for the README links
+        run: |
+          set -euo pipefail
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100")
+          copy() {
+            local id
+            id=$(jq -r --arg suffix "$1" '[.[] | select(.name | endswith($suffix))][0].id // empty' <<<"$assets")
+            test -n "$id" || { echo "No asset ending in $1"; exit 1; }
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$2"
+            curl --fail --silent --show-error -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary "@$2" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$2" > /dev/null
+          }
+          copy "_universal.dmg" FormulaSnap-macOS.dmg
+          copy "_x64-setup.exe" FormulaSnap-Windows-x64-setup.exe
       - name: Publish completed release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ steps.build.outputs.releaseId }}
-        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_TAG" -F draft=false -f make_latest=true
+        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false -f make_latest=true

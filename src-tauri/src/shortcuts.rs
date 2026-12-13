@@ -7,7 +7,16 @@ use std::{
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut};
 
+// ⌘ ⇧ Y on macOS; Windows reserves most Windows-key shortcuts, so use Ctrl+Shift+Y.
+#[cfg(target_os = "macos")]
 pub const DEFAULT_SHORTCUT: &str = "Super+Shift+KeyY";
+#[cfg(not(target_os = "macos"))]
+pub const DEFAULT_SHORTCUT: &str = "Control+Shift+KeyY";
+
+#[cfg(target_os = "macos")]
+const MODIFIER_REQUIRED: &str = "Include Command, Control or Option in your shortcut.";
+#[cfg(not(target_os = "macos"))]
+const MODIFIER_REQUIRED: &str = "Include Ctrl, Alt or the Windows key in your shortcut.";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct ShortcutSettings {
@@ -30,7 +39,7 @@ fn parse(value: &str) -> Result<Shortcut, String> {
         .mods
         .intersects(Modifiers::SUPER | Modifiers::CONTROL | Modifiers::ALT)
     {
-        return Err("Include Command, Control or Option in your shortcut.".into());
+        return Err(MODIFIER_REQUIRED.into());
     }
     Ok(shortcut)
 }

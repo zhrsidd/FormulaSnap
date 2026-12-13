@@ -90,7 +90,8 @@ pub async fn set_backdrop_blur(
     }
     #[cfg(not(target_os = "macos"))]
     {
+        // No native backdrop blur here: the frontend shows a solid surface.
         let _ = (window, reduce_transparency);
-        Ok("system".into())
+        Ok("unsupported".into())
     }
 }

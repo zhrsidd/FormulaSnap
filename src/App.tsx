@@ -102,9 +102,10 @@ function App() {
       radius: backgroundBlur, reduceTransparency: reduceTransparency || media.matches,
     }).then(mode => {
       if (active) {
-        setSystemReduceTransparency(mode === "reduced" && !reduceTransparency);
+        setSystemReduceTransparency((mode === "reduced" || mode === "unsupported") && !reduceTransparency);
         setBlurStatus(mode === "system" ? "This macOS version uses system-managed blur." :
-          mode === "reduced" ? "Transparency is reduced by your reading or macOS accessibility settings." : "");
+          mode === "reduced" ? "Transparency is reduced by your reading or macOS accessibility settings." :
+          mode === "unsupported" ? "Background blur is available on macOS. This system uses a solid surface." : "");
       }
     }).catch(error => {
       console.error("Could not change the backdrop blur:", error);

@@ -1,5 +1,20 @@
 # FormulaSnap
 
+## Download
+
+| Platform | Download |
+| --- | --- |
+| macOS (Apple Silicon and Intel) | [FormulaSnap-macOS.dmg](https://github.com/zhrsidd/FormulaSnap/releases/latest/download/FormulaSnap-macOS.dmg) |
+| Windows 10 and 11 (64-bit) | [FormulaSnap-Windows-x64-setup.exe](https://github.com/zhrsidd/FormulaSnap/releases/latest/download/FormulaSnap-Windows-x64-setup.exe) |
+
+All versions are on the [releases page](https://github.com/zhrsidd/FormulaSnap/releases/latest).
+Installed copies update themselves automatically.
+
+The builds are not signed with an Apple or Microsoft developer certificate. On
+Windows, if SmartScreen shows "Windows protected your PC", choose **More info →
+Run anyway**. On macOS, if the app is blocked, open **System Settings → Privacy & Security** and
+choose **Open Anyway**.
+
 ## Live browser demo
 
 Try [FormulaSnap in your browser](https://zhrsidd.github.io/FormulaSnap/).
@@ -43,15 +58,15 @@ Subsequent pushes to `main` deploy automatically. No personal access token,
 custom domain, or `gh-pages` branch is needed.
 
 
-A fast, lightweight macOS formula search utility for students.
+A fast, lightweight formula search utility for students, for macOS and Windows.
 
-FormulaSnap lets you instantly search Maths and Physics formulas from anywhere on your Mac using a global keyboard shortcut. Search by formula name, topic, variable, unit, or related terms, then copy the formula without interrupting your workflow.
+FormulaSnap lets you instantly search Maths and Physics formulas from anywhere on your computer using a global keyboard shortcut. Search by formula name, topic, variable, unit, or related terms, then copy the formula without interrupting your workflow.
 
 ![FormulaSnap home screen](assets/screenshots/home.png)
 
 ## ✨ Features
 
-- ⚡ Open FormulaSnap from anywhere with `⌘ ⇧ Y` (customisable in Settings)
+- ⚡ Open FormulaSnap from anywhere with `⌘ ⇧ Y` on macOS or `Ctrl + Shift + Y` on Windows (customisable in Settings)
 - 🔎 Fast fuzzy formula search
 - 📐 Maths and Physics formula library
 - 🧮 Proper mathematical notation using KaTeX
@@ -74,12 +89,14 @@ Press:
 
 `⌘ ⇧ Y`
 
-from anywhere on macOS to bring up FormulaSnap. This is the default shortcut.
+from anywhere on macOS, or `Ctrl + Shift + Y` on Windows, to bring up
+FormulaSnap. These are the default shortcuts.
 
 To change it, open **Settings → Keyboard shortcut → Change shortcut**, press a
-combination containing Command, Control or Option, then choose **Save shortcut**.
+combination containing Command, Control or Option (Ctrl, Alt or the Windows key
+on Windows), then choose **Save shortcut**.
 The new shortcut takes effect immediately and is restored when the app restarts.
-**Reset to default** restores `⌘ ⇧ Y`. If a combination cannot be registered,
+**Reset to default** restores the default shortcut. If a combination cannot be registered,
 the app keeps the previous shortcut and displays an error.
 
 Start typing to search the formula library. FormulaSnap searches across formula names, aliases, topics, variables, units, and other metadata.
@@ -90,7 +107,7 @@ Start typing to search the formula library. FormulaSnap searches across formula 
 
 | Key | Action |
 | --- | --- |
-| `⌘ ⇧ Y` | Open FormulaSnap |
+| `⌘ ⇧ Y` / `Ctrl + Shift + Y` | Open FormulaSnap (macOS / Windows) |
 | `↑` / `↓` | Navigate results |
 | `Space` | Expand/collapse formula details |
 | `Enter` | Copy selected formula |
@@ -165,7 +182,8 @@ change the installed app’s appearance.
 
 The desktop app uses the selected Frosted shell with 9px background blur by
 default. Settings lets you adjust it live from 0–40px, save it, or reset to 9px.
-Unsupported macOS versions fall back to system-managed vibrancy.
+Unsupported macOS versions fall back to system-managed vibrancy. Windows has no
+adjustable background blur, so the Windows app uses a solid surface.
 The shell uses a −10% tint adjustment with no decorative edge highlight.
 Watermelon-inspired copy confirmation, moving collection selection and a
 searchable grouped topic picker are [documented here](docs/recreated-components.md).
@@ -206,7 +224,7 @@ You'll need:
 - Node.js
 - npm
 - Rust
-- Tauri's macOS prerequisites
+- Tauri's prerequisites for [macOS or Windows](https://v2.tauri.app/start/prerequisites/)
 
 Clone the repository:
 
@@ -230,8 +248,11 @@ npm run tauri dev
 ## Automatic desktop updates
 
 Every push to `main` runs `.github/workflows/release.yml`, builds a universal macOS
-app for Apple Silicon and Intel, and publishes a signed GitHub Release with
-`latest.json`. The app checks five seconds after launch and every four hours,
+app for Apple Silicon and Intel and a 64-bit Windows installer, and publishes them
+together as one signed GitHub Release with `latest.json`. The release is published
+only when both builds succeed, and it also carries copies named
+`FormulaSnap-macOS.dmg` and `FormulaSnap-Windows-x64-setup.exe` so the download
+links above always point at the newest version. The app checks five seconds after launch and every four hours,
 downloads and installs available updates automatically, then offers **Restart now**.
 Settings also includes **Check for updates**. Offline checks leave searching usable.
 
@@ -267,13 +288,14 @@ To create a production build:
 npm run tauri build
 ```
 
-Tauri will generate the macOS application and installer under:
+Tauri will generate the application and installer under:
 
 ```text
 src-tauri/target/release/bundle/
 ```
 
-The generated `.app` can be found under `macos/`, while the `.dmg` installer is generated under `dmg/`.
+On macOS, the `.app` is under `macos/` and the `.dmg` installer under `dmg/`.
+On Windows, the setup `.exe` is under `nsis/` and the `.msi` under `msi/`.
 
 ## 🔒 Privacy
 
@@ -304,7 +326,6 @@ Possible future improvements include:
 - Editable formula collections
 - Additional keyboard shortcuts
 - Improved formula discovery
-- Windows support
 
 ## 🧑‍💻 Development
 

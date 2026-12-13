@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { DEFAULT_SHORTCUT, formatShortcut, shortcutFromEvent } from "../lib/shortcuts";
+import { DEFAULT_SHORTCUT, MODIFIER_HINT, formatShortcut, shortcutFromEvent } from "../lib/shortcuts";
 
 type Preferences = { shortcut: string; warning: string | null };
 
@@ -67,7 +67,7 @@ export function ShortcutSettings() {
             if (event.repeat || event.nativeEvent.isComposing) return;
             const shortcut = shortcutFromEvent(event.nativeEvent);
             if (!shortcut) {
-              if (!/^(Meta|Control|Alt|Shift)$/.test(event.key)) setError("Use Command, Control or Option plus a letter, number or another supported key.");
+              if (!/^(Meta|Control|Alt|Shift)$/.test(event.key)) setError(MODIFIER_HINT);
               return;
             }
             setDraft(shortcut);
