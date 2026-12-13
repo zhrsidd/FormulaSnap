@@ -32,9 +32,9 @@ revise from it, so **a wrong formula, unit or condition is the worst defect this
 - **Updates.** The Tauri updater installs signed releases from GitHub Releases.
 
 **Every push to `main` ships to users.** `.github/workflows/release.yml` builds a signed universal macOS
-app on each push to `main` and publishes it as the latest release, which installed copies download and
+app and a Windows x64 installer on each push to `main` and publishes them as the latest release, which installed copies download and
 install automatically. `.github/workflows/pages.yml` redeploys the website on the same push. There is no
-staging step between `main` and every user's Mac.
+staging step between `main` and every user's computer.
 
 ## Folder map
 
@@ -62,7 +62,7 @@ npm run dev            # browser development, http://localhost:1420 (strict port
 npm run tauri dev      # the desktop app (needs Rust and Tauri's macOS prerequisites)
 
 npx tsc --noEmit       # typecheck
-npm test               # Vitest: 9 files, 33 tests
+npm test               # Vitest: 9 files, 34 tests
 npx vitest run src/data/formulas.test.ts    # one file
 npm run build          # desktop frontend -> dist/
 npm run build:web      # website -> dist-web/
