@@ -736,7 +736,7 @@ background 0.15s ease,
 .collection-tabs { display: flex; flex: 0 1 auto; gap: 2px; padding: 3px; border-radius: 999px; background: #ffffff06; min-width: 0; }
 .library-scope .collection-tabs button { position: relative; isolation: isolate; min-width: 0; border: 0; padding: 7px 11px; white-space: nowrap; }
 .library-scope .collection-tabs button[aria-pressed="true"] { background: transparent; border: 0; box-shadow: none; }
-.collection-indicator { position: absolute; inset: 0; z-index: -1; background: #d6e6ff22; border-radius: inherit; }
+.collection-indicator { position: absolute; inset: 0; transform-origin: left; z-index: -1; background: #d6e6ff22; border-radius: inherit; }
 .collection-label { position: relative; }
 .library-scope .collection-tabs .collection-label { margin: 0; font: inherit; color: inherit; }
 .library-scope .collection-tabs button:focus-visible { outline: 2px solid #bddaff; outline-offset: 2px; }

@@ -8,8 +8,17 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(({ mode }) => ({
   // Keep the desktop build at /; only the Pages build uses the repository path.
   base: mode === "web" ? "/FormulaSnap/" : "/",
-  build: { outDir: mode === "web" ? "dist-web" : "dist" },
-  plugins: [react()],
+  build: { copyPublicDir: mode !== "production", outDir: mode === "web" ? "dist-web" : "dist" },
+  plugins: [react(), {
+    // Both desktop webviews support WOFF2. Skip the duplicate WOFF and TTF files.
+    name: "desktop-katex-fonts",
+    enforce: "pre",
+    transform(css, id) {
+      if (mode === "production" && id.endsWith("/katex/dist/katex.min.css")) {
+        return css.replace(/format\("woff2"\),[^}]+/g, 'format("woff2")');
+      }
+    },
+  }],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
