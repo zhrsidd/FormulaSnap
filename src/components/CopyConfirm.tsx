@@ -1,3 +1,4 @@
+import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -36,7 +37,7 @@ export function CopyConfirm({ onCopy }: { onCopy: () => Promise<boolean> }) {
         <motion.span key={copied ? "copied" : "copy"} initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
           animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
           transition={{ duration: reduceMotion ? 0 : .12 }}>
-          {copied ? "✓ Copied" : "Copy"}
+          {copied ? <><CheckIcon aria-hidden /> Copied</> : "Copy"}
         </motion.span>
       </AnimatePresence>
     </span>

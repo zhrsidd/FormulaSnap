@@ -1,3 +1,5 @@
+import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -70,6 +72,7 @@ export function TopicPicker({ value, topics, onChange }: {
       onFocus={show} onChange={event => { setQuery(event.target.value); setActive(0); setOpen(true); }}
       onBlur={event => { if (!popup.current?.contains(event.relatedTarget as Node)) setOpen(false); }}
       onKeyDown={event => {
+        if (event.key === "Escape" && !open) return;
         if (["Escape", "ArrowDown", "ArrowUp", "Enter", "Home", "End"].includes(event.key)) event.stopPropagation();
         if (event.key === "Escape") { event.preventDefault(); setOpen(false); return; }
         if (event.key === "Tab") { setOpen(false); return; }
@@ -80,9 +83,9 @@ export function TopicPicker({ value, topics, onChange }: {
         } else if (event.key === "Enter" && open) { event.preventDefault(); if (current) choose(current.value); }
         else if (open && (event.key === "Home" || event.key === "End")) { event.preventDefault(); setActive(event.key === "Home" ? 0 : Math.max(0, options.length - 1)); }
       }} />
-    <button type="button" className="topic-chevron" aria-label={open ? "Close topics" : "Show topics"}
+    <button type="button" className="topic-chevron" title={open ? "Close topics" : "Show topics"} aria-label={open ? "Close topics" : "Show topics"}
       onMouseDown={event => event.preventDefault()} onClick={() => { if (open) setOpen(false); else { input.current?.focus(); show(); } }}>
-      <span aria-hidden="true">⌄</span>
+      <CaretDownIcon aria-hidden />
     </button>
     {open && createPortal(<div ref={popup} className="topic-popup" data-topic-picker style={position}>
       <div id={`${id}-list`} role="listbox" aria-label="Topics">
@@ -95,7 +98,7 @@ export function TopicPicker({ value, topics, onChange }: {
             data-active={current?.value === option.value} onMouseDown={event => event.preventDefault()}
             onClick={() => choose(option.value)}>
             <span>{option.value === "All" ? "All topics" : option.value}</span>
-            {value === option.value && <span aria-hidden="true">✓</span>}
+            {value === option.value && <CheckIcon aria-hidden />}
           </div>)}
         </div>)}
       </div>

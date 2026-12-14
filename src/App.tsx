@@ -1,3 +1,13 @@
+import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
+import { StarIcon } from "@phosphor-icons/react/dist/csr/Star";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import { CaretUpIcon } from "@phosphor-icons/react/dist/csr/CaretUp";
+import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
+import { ArrowDownIcon } from "@phosphor-icons/react/dist/csr/ArrowDown";
+import { MinusIcon } from "@phosphor-icons/react/dist/csr/Minus";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { isWindows } from "./lib/shortcuts";
 import Fuse from "fuse.js";
 import {
   Fragment,
@@ -40,17 +50,18 @@ const isDesktop = isTauri();
 const FAVORITES_KEY = "formulasnap-favorites";
 const RECENTS_KEY = "formulasnap-recents";
 const RECENTS_LIMIT = 10;
-const BLUR_KEY = "formulasnap-background-blur";
-const DEFAULT_BLUR = 9;
-function readBlur(): number {
-  try {
-    const saved = localStorage.getItem(BLUR_KEY);
-    const value = saved === null || saved.trim() === "" ? NaN : Number(saved);
-    return Number.isFinite(value) ? Math.max(0, Math.min(40, Math.round(value))) : DEFAULT_BLUR;
-  } catch {
-    return DEFAULT_BLUR;
-  }
+type Material = { mode: "glass" | "vibrancy" | "mica" | "acrylic" | "solid"; radius: number };
+const GLASS_KEY = "formulasnap-glass-style";
+const REDUCE_KEY = "formulasnap-reduce-transparency";
+
+function readSetting(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
+
+function saveSetting(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* Session-only preferences. */ }
+}
+
 const knownIds = new Set(formulas.map((formula) => formula.id));
 
 function readIds(key: string, limit = Infinity): string[] {
@@ -87,37 +98,37 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [collection, setCollection] = useState<Collection>("all");
   const collectionLabel = collection === "booklet" ? "Formula booklet" : "Exam extras";
-  const [reduceTransparency, setReduceTransparency] = useState(() =>
-    localStorage.getItem("formulasnap-reduce-transparency") === "true"
-  );
-  const [backgroundBlur, setBackgroundBlur] = useState(readBlur);
-  const [blurStatus, setBlurStatus] = useState("");
-  const [systemReduceTransparency, setSystemReduceTransparency] = useState(false);
+  const [reduceTransparency, setReduceTransparency] = useState(() => readSetting(REDUCE_KEY) === "true");
+  const [clearGlass, setClearGlass] = useState(() => isDesktop && readSetting(GLASS_KEY) === "clear");
+  const [material, setMaterial] = useState<Material>();
   useEffect(() => {
-    try { localStorage.setItem(BLUR_KEY, String(backgroundBlur)); } catch { /* Keep this session usable. */ }
+    saveSetting(REDUCE_KEY, String(reduceTransparency));
     if (!isDesktop) return;
-    let active = true;
-    const media = window.matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more)");
-    const apply = () => invoke<string>("set_backdrop_blur", {
-      radius: backgroundBlur, reduceTransparency: reduceTransparency || media.matches,
-    }).then(mode => {
-      if (active) {
-        setSystemReduceTransparency((mode === "reduced" || mode === "unsupported") && !reduceTransparency);
-        setBlurStatus(mode === "system" ? "This macOS version uses system-managed blur." :
-          mode === "reduced" ? "Transparency is reduced by your reading or macOS accessibility settings." :
-          mode === "unsupported" ? "Background blur is available on macOS. This system uses a solid surface." : "");
+    saveSetting(GLASS_KEY, clearGlass ? "clear" : "regular");
+    const media = window.matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)");
+    let revision = 0;
+    const apply = async () => {
+      const request = ++revision;
+      try {
+        const result = await invoke<Material>("set_window_material", {
+          reduceTransparency: reduceTransparency || media.matches, clear: clearGlass,
+        });
+        if (request === revision) setMaterial(result);
+      } catch (error) {
+        console.error("Could not apply window material", error);
+        if (request === revision) setMaterial(undefined);
       }
-    }).catch(error => {
-      console.error("Could not change the backdrop blur:", error);
-      if (active) setBlurStatus("Could not apply the blur. Try adjusting it again.");
-    });
+    };
     void apply();
     media.addEventListener("change", apply);
-    return () => { active = false; media.removeEventListener("change", apply); };
-  }, [backgroundBlur, reduceTransparency]);
-  useEffect(() => {
-    localStorage.setItem("formulasnap-reduce-transparency", String(reduceTransparency));
-  }, [reduceTransparency]);
+    window.addEventListener("focus", apply);
+    return () => {
+      revision++;
+      media.removeEventListener("change", apply);
+      window.removeEventListener("focus", apply);
+    };
+  }, [reduceTransparency, clearGlass]);
+  const mode = reduceTransparency ? "solid" : isDesktop ? material?.mode ?? "solid" : "web";
   const [browserLimit, setBrowserLimit] = useState(24);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -139,7 +150,7 @@ function App() {
 
   // Settings
   const [alwaysOnTop, setAlwaysOnTop] = useState(() => {
-    const saved = localStorage.getItem(
+    const saved = readSetting(
       "formulasnap-always-on-top"
     );
 
@@ -152,7 +163,7 @@ function App() {
 
   const [selectedSubject, setSelectedSubject] =
     useState<SubjectFilter>(() => {
-      const saved = localStorage.getItem(
+      const saved = readSetting(
         "formulasnap-subject"
       ) as SubjectFilter | null;
 
@@ -169,7 +180,7 @@ function App() {
 
   const [selectedTopic, setSelectedTopic] = useState(
     () =>
-      localStorage.getItem("formulasnap-topic")?.replace(/^FPM([123])$/, "Further Pure $1") ??
+      readSetting("formulasnap-topic")?.replace(/^FPM([123])$/, "Further Pure $1") ??
       "All"
   );
 
@@ -221,7 +232,7 @@ function App() {
           enabled: alwaysOnTop,
         });
 
-        localStorage.setItem(
+        saveSetting(
           "formulasnap-always-on-top",
           String(alwaysOnTop)
         );
@@ -238,7 +249,7 @@ function App() {
 
   // Save subject
   useEffect(() => {
-    localStorage.setItem(
+    saveSetting(
       "formulasnap-subject",
       selectedSubject
     );
@@ -246,7 +257,7 @@ function App() {
 
   // Save topic
   useEffect(() => {
-    localStorage.setItem(
+    saveSetting(
       "formulasnap-topic",
       selectedTopic
     );
@@ -431,7 +442,7 @@ function App() {
       event: KeyboardEvent
     ) {
       if (!isDesktop && event.target instanceof HTMLElement && !event.target.closest(".browser-app")) return;
-      if (event.target instanceof HTMLElement && event.target.closest("[data-topic-picker]")) return;
+      if (event.key !== "Escape" && event.target instanceof HTMLElement && event.target.closest("[data-topic-picker]")) return;
       if (event.key === "Escape") {
         event.preventDefault();
 
@@ -545,66 +556,33 @@ function App() {
 
   return (
     <main className={isDesktop ? "app" : "app browser-app"}>
-      <div className={`panel${reduceTransparency || systemReduceTransparency ? " reduce-transparency" : ""}`}
-        style={{ "--background-blur": `${backgroundBlur}px` } as CSSProperties}>
-        {/* Custom titlebar */}
-        {isDesktop && <div
-          className="titlebar"
-          data-tauri-drag-region
-        >
-          <div className="traffic-lights">
-            <button
-              className="traffic close"
-              onClick={() =>
-                appWindow?.close()
-              }
-              aria-label="Close"
-            />
-
-            <button
-              className="traffic minimize"
-              onClick={() =>
-                appWindow?.minimize()
-              }
-              aria-label="Minimize"
-            />
-
-            <button
-              className="traffic maximize"
-              onClick={() =>
-                appWindow?.toggleMaximize()
-              }
-              aria-label="Maximize"
-            />
-          </div>
-
-          <div
-            className="drag-space"
-            data-tauri-drag-region
-          />
-        </div>}
-
-        {/* Header */}
-        <div className="heading-row">
-          <div>
-            {isDesktop ? <h1>FormulaSnap</h1> : <h2 id="library-heading">Formula library</h2>}
-
-            <p className="subtitle">
-              {isDesktop ? "Find the formula you need, instantly." : "Search, explore, and make the useful ones yours."}
-            </p>
-          </div>
-
-          {!showSettings && (
-            <button
-              className="settings-button"
-              onClick={() =>
-                setShowSettings(true)
-              }
-              aria-label="Open Settings"
-            >
-              ⚙︎
+      <div className={`panel${mode === "solid" ? " reduce-transparency" : ""}`} data-material={mode}
+        style={material && { "--window-radius": `${material.radius}px` } as CSSProperties}>
+        <div className={`heading-row ${isWindows ? "windows" : "mac"}`} data-tauri-drag-region>
+          {isDesktop && !isWindows && <div className="traffic-lights">
+            <button className="close" title="Close" aria-label="Close" onClick={() => appWindow?.close()}>
+              <XIcon aria-hidden weight="bold" />
             </button>
-          )}
+            <button className="minimize" title="Minimize" aria-label="Minimize" onClick={() => appWindow?.minimize()}>
+              <MinusIcon aria-hidden weight="bold" />
+            </button>
+          </div>}
+          {isDesktop ? <h1 data-tauri-drag-region>FormulaSnap</h1> : <div>
+            <h2 id="library-heading">Formula library</h2>
+            <p className="subtitle">Search, explore, and make the useful ones yours.</p>
+          </div>}
+          {!showSettings && <button className="settings-button" onClick={() => setShowSettings(true)}
+            title="Open Settings" aria-label="Open Settings">
+            <GearSixIcon aria-hidden size={20} />
+          </button>}
+          {isDesktop && isWindows && <div className="window-buttons">
+            <button title="Minimize" aria-label="Minimize" onClick={() => appWindow?.minimize()}>
+              <MinusIcon aria-hidden />
+            </button>
+            <button className="close" title="Close" aria-label="Close" onClick={() => appWindow?.close()}>
+              <XIcon aria-hidden />
+            </button>
+          </div>}
         </div>
 
         {isDesktop && <AppUpdates showControls={showSettings} />}
@@ -612,19 +590,27 @@ function App() {
         {!showSettings ? (
           <>
             {/* Search */}
-            <input
-              ref={searchRef}
-              className="search"
-              type="text"
-              placeholder="Search formulas..."
-              value={query}
-              onChange={(event) =>
-                setQuery(
-                  event.target.value
-                )
-              }
-              autoFocus={isDesktop}
-            />
+            <div className="search-row">
+              <MagnifyingGlassIcon size={20} aria-hidden />
+              <input
+                role="combobox" aria-label="Search formulas" aria-autocomplete="list"
+                aria-controls="formula-results" aria-expanded={visibleResults.length > 0}
+                aria-activedescendant={visibleResults[selectedIndex] && `result-${visibleResults[selectedIndex].id}`}
+                ref={searchRef}
+                className="search"
+                type="text"
+                placeholder="Search formulas…"
+                value={query}
+                onChange={(event) =>
+                  setQuery(
+                    event.target.value
+                  )
+                }
+                autoFocus={isDesktop}
+              />
+
+              {isDesktop && <span role="status">{matchingResults.length} {matchingResults.length === 1 ? "result" : "results"}</span>}
+            </div>
 
             <div className="library-scope" aria-label="Formula collection">
               <CollectionTabs value={collection} onChange={value => {
@@ -646,6 +632,9 @@ function App() {
             </div>}
 
             {/* Results */}
+            {/* Own the selectable summaries only. Card buttons remain accessible outside options. */}
+            <div role="listbox" aria-label="Formula results" id="formula-results"
+              aria-owns={visibleResults.map(item => `result-${item.id}`).join(" ") || undefined} />
             <div ref={resultsRef} className="results">
               {visibleResults.map(
                 (item, index) => (
@@ -682,7 +671,8 @@ function App() {
                     }}
                   >
                     <div className="formula-summary">
-                    <div className="formula-main">
+                    <div className="formula-main" id={`result-${item.id}`} role="option"
+                      aria-selected={index === selectedIndex} aria-label={`${item.name}, ${item.topic}, ${item.formula}`}>
                       <span className="metadata">
                         {item.subject} ·{" "}
                         {item.topic}
@@ -706,10 +696,11 @@ function App() {
                           toggleFavorite(item.id);
                         }}
                       >
-                        <span aria-hidden="true">{favoriteSet.has(item.id) ? "★" : "☆"}</span>
+                        <StarIcon aria-hidden size={19} weight={favoriteSet.has(item.id) ? "fill" : "regular"} />
                       </button>
                       <button
                         className="details-toggle"
+                        title={expandedId === item.id ? "Collapse details" : "Expand details"}
                         aria-expanded={expandedId === item.id}
                         aria-controls={`details-${item.id}`}
                         aria-label={`${expandedId === item.id ? "Collapse" : "Expand"} ${item.name}`}
@@ -719,7 +710,7 @@ function App() {
                           setExpandedId((current) => current === item.id ? null : item.id);
                         }}
                       >
-                        <span aria-hidden="true">{expandedId === item.id ? "⌃" : "⌄"}</span>
+                        {expandedId === item.id ? <CaretUpIcon aria-hidden /> : <CaretDownIcon aria-hidden />}
                       </button>
                       <CopyConfirm onCopy={() => copyFormula(item)} />
                     </div>
@@ -801,7 +792,7 @@ function App() {
                     : collection !== "all"
                     ? `No ${collectionLabel.toLowerCase()} formulae match. Change your search or filters.`
                     : isSearching
-                    ? "No formulas found."
+                    ? "No formulas found. Try a shorter term or change your filters."
                     : favoriteIds.length || recentIds.length
                       ? "No favorites or recents match these filters. Search for a formula or change your filters."
                       : "Search for a formula to get started. Star favorites or copy formulas to find them here."}
@@ -812,18 +803,10 @@ function App() {
             {!isDesktop && matchingResults.length > visibleResults.length && <button className="browser-show-more" onClick={() => { scrollSelection.current = false; setBrowserLimit(limit => limit + 24); }}>Show more formulae ({matchingResults.length - visibleResults.length} remaining)</button>}
             {copyError && <p className="copy-error" role="alert">{copyError}</p>}
             <div className="footer">
-              <span>
-                ↑↓ Navigate
-              </span>
-              <span>
-                Space Details
-              </span>
-              <span>
-                Enter Copy
-              </span>
-              {isDesktop && <span>
-                Esc Close
-              </span>}
+              <span><kbd aria-label="Up and down arrows"><ArrowUpIcon aria-hidden /><ArrowDownIcon aria-hidden /></kbd> Move</span>
+              {isDesktop && <span><kbd>Space</kbd> Details</span>}
+              <span><kbd>{/Mac/.test(navigator.platform) ? "Return" : "Enter"}</kbd> Copy</span>
+              {isDesktop && <span><kbd>Esc</kbd> Hide</span>}
             </div>
           </>
         ) : (
@@ -832,7 +815,7 @@ function App() {
               <h2>Settings</h2>
 
               <button
-                className="settings-close"
+                autoFocus className="settings-close"
                 onClick={() => {
                   setShowSettings(false);
 
@@ -850,21 +833,14 @@ function App() {
               Appearance
             </div>
 
-            <div className="setting-row blur-setting">
-              <div className="blur-heading">
-                <label htmlFor="background-blur"><strong>Background blur</strong></label>
-                <output htmlFor="background-blur">{backgroundBlur}px</output>
-              </div>
-              <p id="background-blur-help">Frosted shell · 9px by default</p>
-              <input id="background-blur" type="range" min="0" max="40" step="1"
-                value={backgroundBlur} disabled={reduceTransparency || systemReduceTransparency}
-                aria-describedby="background-blur-help"
-                onChange={event => setBackgroundBlur(Number(event.target.value))} />
-              <div className="blur-scale"><span>Clear</span>
-                <button type="button" disabled={backgroundBlur === DEFAULT_BLUR}
-                  onClick={() => setBackgroundBlur(DEFAULT_BLUR)}>Reset to 9px</button><span>Frosted</span></div>
-              {blurStatus && <p role="status">{blurStatus}</p>}
-            </div>
+            {mode === "glass" && <div className="setting-row">
+              <label htmlFor="glass-style"><strong>Glass</strong></label>
+              <select id="glass-style" className="setting-select" value={clearGlass ? "clear" : "regular"}
+                onChange={event => setClearGlass(event.target.value === "clear")}>
+                <option value="regular">Regular</option>
+                <option value="clear">Clear</option>
+              </select>
+            </div>}
 
             <div className="setting-row">
               <div><strong>Reduce transparency</strong><p>A more solid surface for easier reading</p></div>
@@ -953,6 +929,7 @@ function App() {
               <label className="switch">
                 <input
                   type="checkbox"
+                  aria-label="Always on Top"
                   checked={
                     alwaysOnTop
                   }

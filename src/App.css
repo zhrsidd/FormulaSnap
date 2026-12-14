@@ -43,21 +43,13 @@ input {
   width: 100%;
   height: 100%;
   min-height: 0;
-  padding: 18px;
-
-  border-radius: 26px;
+  --window-radius: 24px;
+  --row-radius: clamp(8px, calc(var(--window-radius) - 8px), 16px);
+  --reading-well: rgb(12 19 30 / .62);
+  padding: 16px;
+  border-radius: var(--window-radius);
   overflow: hidden;
-
-  /* Match the approved Frosted shell; native blur samples the real desktop. */
-  background:
-    linear-gradient(145deg, #ffffff1d, transparent 42%),
-    rgb(12 19 30 / 0.42);
-  border: 1px solid rgb(255 255 255 / 0.38);
-  box-shadow:
-    inset 0 1px 0 #ffffff70,
-    inset 0 -1px 0 #ffffff18;
-  backdrop-filter: blur(var(--background-blur, 9px)) saturate(135%);
-  -webkit-backdrop-filter: blur(var(--background-blur, 9px)) saturate(135%);
+  background: #202c3d;
   color: #f7f9ff;
 }
 
@@ -73,46 +65,43 @@ h1 {
   font-size: 13px;
 }
 
-/* Search */
-
+/* Only the browser samples the backdrop with CSS. */
+.panel[data-material="web"] {
+  background: rgb(12 19 30 / .58);
+  backdrop-filter: blur(9px) saturate(135%);
+  -webkit-backdrop-filter: blur(9px) saturate(135%);
+}
+.panel[data-material="glass"] { background: rgb(12 19 30 / .38); }
+.panel[data-material="vibrancy"] { background: rgb(12 19 30 / .50); --reading-well: rgb(12 19 30 / .58); }
+.panel[data-material="mica"], .panel[data-material="acrylic"] {
+  background: rgb(12 19 30 / .48);
+  --reading-well: rgb(12 19 30 / .60);
+}
+.search-row { position: relative; flex-shrink: 0; margin-top: 8px; }
+.search-row > svg, .search-row > span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #c3ccda;
+  pointer-events: none;
+}
+.search-row > svg { left: 16px; }
+.search-row > span { right: 16px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .search {
-  flex-shrink: 0;
   width: 100%;
-  margin-top: 18px;
-  padding: 15px 17px;
-
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-
-  background: linear-gradient(rgb(255 255 255 / 0.065) 0 0), var(--search-well, transparent);
-  color: white;
-
-  outline: none;
-  font-size: 17px;
-
-  transition:
-background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  padding: 14px 96px 14px 48px;
+  border-radius: var(--row-radius);
+  border: 1px solid #ffffff20;
+  background: var(--reading-well);
+  color: #f7f9ff;
+  font-size: 16px;
 }
-
-.search:focus {
-  background: linear-gradient(rgb(255 255 255 / 0.12) 0 0), var(--search-well, transparent);
-  border-color: #b1bed0;
-
-  box-shadow:
-    0 0 0 3px rgba(255, 255, 255, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.search::placeholder {
-  color: #c2cad6;
-}
+.search::placeholder { color: #c3ccda; opacity: 1; }
 
 /* Results */
 
 .results {
-  margin-top: 12px;
+  margin-top: 8px;
 
   display: flex;
   flex-direction: column;
@@ -135,8 +124,8 @@ background 0.2s ease,
 
   padding: 14px 16px;
 
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--row-radius);
+  border: 1px solid transparent;
 
   background: linear-gradient(rgb(255 255 255 / 0.035) 0 0), var(--reading-well, transparent);
 
@@ -148,7 +137,7 @@ background 0.15s ease,
 
 .formula-card.selected {
   border-color: rgb(190 218 255 / 0.55);
-  background: linear-gradient(rgb(166 205 255 / 0.14) 0 0), var(--reading-well, transparent);
+  background: linear-gradient(rgb(166 205 255 / 0.10) 0 0), var(--reading-well, transparent);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.13);
 }
 
@@ -192,94 +181,47 @@ background 0.15s ease,
   color: #c3ccda;
 }
 
-/* Footer */
-
+/* Title and shortcut strip */
+.footer, .footer span, .footer kbd, .heading-row, .traffic-lights, .window-buttons {
+  display: flex;
+  align-items: center;
+}
 .footer {
   flex-wrap: wrap;
   flex-shrink: 0;
-  display: flex;
-  gap: 18px;
-
-  margin-top: 18px;
-
-  color: #b1bed0;
+  gap: 8px 16px;
+  margin-top: 16px;
   font-size: 12px;
+  color: #c3ccda;
 }
-
-/* Custom macOS-style titlebar */
-
-.titlebar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-
-  height: 26px;
-  margin-bottom: 10px;
-
-  user-select: none;
-}
-
-.traffic-lights {
-  display: flex;
-  gap: 8px;
-  padding-left: 2px;
-}
-
-.traffic {
-  width: 12px;
-  height: 12px;
-
+.footer span { gap: 4px; }
+.footer kbd { background: #ffffff12; padding: 3px 6px; border-radius: 5px; font: inherit; color: #f7f9ff; }
+.heading-row { flex-shrink: 0; gap: 8px; user-select: none; min-height: 32px; }
+.heading-row h1 { font-size: 16px; letter-spacing: -.3px; flex: 1; }
+.app:not(.browser-app) .mac { display: grid; grid-template-columns: 1fr auto 1fr; }
+.mac .traffic-lights { justify-self: start; }
+.heading-row button {
+  display: grid;
+  place-items: center;
   padding: 0;
-  border: none;
-  border-radius: 50%;
-
+  border: 0;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
 }
-
-.traffic.close {
-  background: #ff5f57;
-}
-
-.traffic.minimize {
-  background: #febc2e;
-}
-
-.traffic.maximize {
-  background: #28c840;
-}
-
-.drag-space {
-  flex: 1;
-  height: 100%;
-}
-
-/* Header */
-
-.heading-row {
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-/* Settings button */
-
-.settings-button {
-  border: none;
-  border-radius: 12px;
-
-  padding: 8px 10px;
-
-  background: rgb(255 255 255 / 0.065);
-  color: white;
-
-  cursor: pointer;
-}
-
-.settings-button:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
+.heading-row .settings-button { margin-left: auto; }
+.heading-row button:hover { background: #ffffff20; }
+.window-buttons button { width: 44px; border-radius: 0; }
+.window-buttons .close:hover { background: #c42b1c; }
+.traffic-lights button { width: 24px; color: #0c131e; font-size: 10px; }
+.traffic-lights button:hover { background: transparent; }
+.traffic-lights svg { width: 14px; height: 14px; padding: 2px; border-radius: 50%; }
+.traffic-lights .close svg { background: #ff5f57; }
+.traffic-lights .minimize svg { background: #febc2e; }
+.traffic-lights:not(:hover) button:not(:focus-visible) svg { color: transparent; }
 
 /* Settings */
 
@@ -330,7 +272,7 @@ background 0.15s ease,
 
   padding: 14px 16px;
 
-  border-radius: 14px;
+  border-radius: var(--row-radius);
   background: linear-gradient(rgb(255 255 255 / 0.06) 0 0), var(--reading-well, transparent);
 }
 
@@ -350,7 +292,7 @@ background 0.15s ease,
 .settings-footer {
   margin-top: 4px;
 
-  color: #b1bed0;
+  color: #c3ccda;
   font-size: 11px;
   text-align: right;
 }
@@ -363,14 +305,14 @@ background 0.15s ease,
   gap: 12px;
   flex-shrink: 0;
   padding: 10px 12px;
-  margin-top: 12px;
+  margin-top: 8px;
   border-radius: 12px;
   background: linear-gradient(rgb(255 255 255 / 0.06) 0 0), var(--reading-well, transparent);
 }
 
 .update-status p {
   margin: 0;
-  color: #b9c2d0;
+  color: #c3ccda;
   font-size: 12px;
 }
 
@@ -387,8 +329,9 @@ background 0.15s ease,
 }
 
 .switch input {
-  width: 0;
-  height: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
 }
 
@@ -424,10 +367,11 @@ background 0.15s ease,
 }
 
 .switch input:checked + .slider {
-  background: rgba(95, 140, 255, 0.8);
+  background: #bddaff;
 }
 
 .switch input:checked + .slider::before {
+  background: #202c3d;
   transform: translateX(20px);
 }
 
@@ -461,7 +405,7 @@ background 0.15s ease,
   margin-top: 6px;
   padding: 0 4px;
 
-  color: #b1bed0;
+  color: #c3ccda;
 
   font-size: 11px;
   font-weight: 600;
@@ -503,6 +447,8 @@ background 0.15s ease,
 .equation {
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
 }
 
 /* Subtle scrollbars for results, settings, and long equations. */
@@ -563,7 +509,7 @@ background 0.15s ease,
 .formula-card .details-toggle {
   padding: 9px 7px;
   background: transparent;
-  color: #b8c0ce;
+  color: #c3ccda;
 }
 
 .formula-card .details-toggle:hover {
@@ -573,7 +519,7 @@ background 0.15s ease,
 
 .formula-card:focus-visible,
 .formula-card button:focus-visible {
-  outline: 2px solid #98b6ff;
+  outline: 2px solid #bddaff;
   outline-offset: -2px;
 }
 
@@ -591,7 +537,7 @@ background 0.15s ease,
 
 .formula-details h3 {
   margin: 0 0 9px;
-  color: #aab4c4;
+  color: #c3ccda;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -626,7 +572,7 @@ background 0.15s ease,
 }
 
 .variable-unit {
-  color: #aab4c4;
+  color: #c3ccda;
   text-align: right;
   flex-shrink: 0;
   max-width: 45%;
@@ -638,7 +584,7 @@ background 0.15s ease,
 
 .formula-details p {
   margin: 0;
-  color: #b9c2d0;
+  color: #c3ccda;
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -648,7 +594,7 @@ background 0.15s ease,
 .results-section-label {
   flex-shrink: 0;
   margin: 8px 4px 2px;
-  color: #aab4c4;
+  color: #c3ccda;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -663,7 +609,7 @@ background 0.15s ease,
   height: 34px;
   padding: 0;
   background: transparent;
-  color: #aab4c4;
+  color: #c3ccda;
   font-size: 23px;
   line-height: 1;
   transition: color 0.15s ease, background 0.15s ease;
@@ -671,11 +617,11 @@ background 0.15s ease,
 
 .formula-card .favorite-toggle:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #ffe0a0;
+  color: #bddaff;
 }
 
 .formula-card .favorite-toggle[aria-pressed="true"] {
-  color: #f5c66a;
+  color: #bddaff;
 }
 
 .empty {
@@ -723,13 +669,13 @@ background 0.15s ease,
 .shortcut-row { align-items: flex-start; flex-wrap: wrap; }
 .shortcut-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .shortcut-setting kbd { font: inherit; color: #e3eaff; white-space: nowrap; }
-.shortcut-help { margin: 8px 4px 0; font-size: 12px; line-height: 1.5; color: #b9c2d0; }
+.shortcut-help { margin: 8px 4px 0; font-size: 12px; line-height: 1.5; color: #c3ccda; }
 .shortcut-controls button:disabled { opacity: 0.5; cursor: default; }
-.shortcut-controls button:focus-visible { outline: 2px solid #98b6ff; outline-offset: 2px; }
+.shortcut-controls button:focus-visible { outline: 2px solid #bddaff; outline-offset: 2px; }
 
 /* One native glass shell, with quiet translucent content and a brighter control rim. */
 .formula-card:hover { background: linear-gradient(rgb(255 255 255 / 0.07) 0 0), var(--reading-well, transparent); }
-.formula-card.selected:hover { background: linear-gradient(rgb(166 205 255 / 0.18) 0 0), var(--reading-well, transparent); }
+.formula-card.selected:hover { background: linear-gradient(rgb(166 205 255 / 0.11) 0 0), var(--reading-well, transparent); }
 .formula-actions > button:last-child {
   color: #f6f9ff;
   background: linear-gradient(160deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.06));
@@ -737,31 +683,15 @@ background 0.15s ease,
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 .formula-actions > button:last-child:hover { background: rgb(255 255 255 / 0.22); }
-.settings-button, .settings-close, .setting-select {
-  border: 1px solid rgb(255 255 255 / 0.19);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10);
-}
 .setting-select option { background: #263244; color: #f7f9ff; }
-.library-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex-shrink: 0; margin-top: 12px; }
+.library-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex-shrink: 0; margin-top: 8px; }
 .library-scope button { cursor: pointer; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #c3ccda; padding: 6px 11px; font-size: 12px; }
 .library-scope button[aria-pressed="true"] { color: #f7f9ff; background: rgb(255 255 255 / 0.10); border-color: rgb(255 255 255 / 0.22); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12); }
 .library-scope > span { margin-left: auto; color: #c3ccda; font-size: 11px; }
-.library-scope button:focus-visible, .switch:has(input:focus-visible), .formula-provenance a:focus-visible { outline: 2px solid #b8d8ff; outline-offset: 3px; }
+.library-scope button:focus-visible, .formula-provenance a:focus-visible { outline: 2px solid #bddaff; outline-offset: 3px; }
 .formula-provenance { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 0.14); }
 .formula-provenance a { display: inline-block; color: #c4dfff; margin-top: 8px; font-size: 12px; text-underline-offset: 3px; }
-.panel.reduce-transparency { background: #202c3d; backdrop-filter: none; -webkit-backdrop-filter: none; --reading-well: transparent; --search-well: transparent; }
-.blur-setting { display: block; }
-.blur-heading, .blur-scale { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.blur-heading output { color: #edf3ff; font-size: 13px; font-variant-numeric: tabular-nums; }
-.blur-setting input[type="range"] { display: block; width: 100%; margin: 12px 0 6px; accent-color: #bdd8ff; cursor: pointer; }
-.blur-setting input:disabled { opacity: .4; cursor: default; }
-.blur-scale { color: #c3ccda; font-size: 11px; }
-.blur-scale button { color: #d5e6ff; background: transparent; border: 0; padding: 6px 8px; cursor: pointer; font-size: 11px; }
-.blur-scale button:disabled { opacity: .45; cursor: default; }
-.blur-setting input:focus-visible, .blur-scale button:focus-visible { outline: 2px solid #b8d8ff; outline-offset: 3px; }
-@media (pointer: coarse) {
-  .blur-setting input[type="range"], .blur-scale button { min-height: 44px; }
-}
+.panel.reduce-transparency { background: #202c3d; backdrop-filter: none; -webkit-backdrop-filter: none; --reading-well: transparent; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .panel { background: #202c3d; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .search { backdrop-filter: none; -webkit-backdrop-filter: none; background: #344256; }
@@ -778,18 +708,6 @@ background 0.15s ease,
   .panel { padding: 16px; }
 }
 
-/* Watermelon-inspired controls, rebuilt for the compact Frosted shell.
-   Readability over bright desktops: the WindowServer blur cannot see how light
-   the desktop is, so the shell tint (58%) plus a navy reading well behind
-   cards, settings rows and search keep text dark-backed on white. On dark
-   wallpaper the extra navy is nearly invisible. Solid fallbacks clear the wells. */
-.panel {
-  --reading-well: rgb(12 19 30 / .40);
-  --search-well: rgb(12 19 30 / .30);
-  background: rgb(12 19 30 / .58);
-  border-color: transparent;
-  box-shadow: none;
-}
 .library-scope { gap: 10px; }
 .collection-tabs { display: flex; flex: 0 1 auto; gap: 2px; padding: 3px; border-radius: 999px; background: #ffffff06; min-width: 0; }
 .library-scope .collection-tabs button { position: relative; isolation: isolate; min-width: 0; border: 0; padding: 7px 11px; white-space: nowrap; }
@@ -801,7 +719,7 @@ background 0.15s ease,
 .formula-card .copy-confirm { min-width: 78px; }
 .copy-confirm-label { display: inline-grid; place-items: center; min-width: 48px; }
 .copy-confirm-label > span { grid-area: 1 / 1; }
-.formula-actions .copy-confirm[data-copied="true"] { color: #d6f3ea; background: #94d6c216; }
+.formula-actions .copy-confirm[data-copied="true"] { color: #bddaff; background: #bddaff16; }
 .copy-confirm:disabled { cursor: progress; }
 .topic-picker { position: relative; min-width: 0; width: 280px; max-width: 58%; }
 .topic-picker input { width: 100%; padding: 9px 32px 9px 11px; color: #f1f5fc; border: 1px solid #ffffff26; background: #ffffff09; border-radius: 10px; outline: none; font-size: 13px; line-height: 1.5; font-family: inherit; text-overflow: ellipsis; }
@@ -834,5 +752,34 @@ background 0.15s ease,
   .topic-chevron { width: 44px; top: 0; bottom: 0; right: 0; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .panel { background: #202c3d; --reading-well: transparent; --search-well: transparent; }
+  .panel { background: #202c3d; --reading-well: transparent; }
+}
+
+.panel :focus-visible, .switch input:focus-visible + .slider {
+  outline: 2px solid #bddaff;
+  outline-offset: 2px;
+}
+.formula-card:focus-visible { outline-offset: -3px; }
+.details-toggle, .copy-confirm-label > span { display: inline-flex; align-items: center; gap: 4px; }
+.empty { margin: auto; padding: 16px; text-align: center; max-width: 36ch; }
+@media (max-width: 440px) {
+  .footer { gap: 6px; font-size: 11px; justify-content: space-between; }
+  .footer kbd { padding-inline: 3px; }
+}
+@media (pointer: coarse) {
+  .panel button, .panel select, .panel .switch, .panel a { min-width: 44px; min-height: 44px; }
+  .slider { inset-block: 10px; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .panel[data-material] { background: #202c3d; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .panel .switch input { opacity: 1; }
+  .slider, .collection-indicator { display: none; }
+  .panel button, .panel select, .topic-popup { border: 1px solid ButtonText; }
+  .panel .formula-card.selected, .panel button[aria-pressed="true"], .topic-popup [data-active="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .panel :focus-visible { outline: 2px dashed Highlight !important; }
 }
