@@ -9,6 +9,19 @@ stack has been replaced so its optical treatment does not override the chosen
 blur value. Typography, search, formulae, favorites and shortcut behaviour are
 preserved.
 
+## Readability over bright desktops
+
+The WindowServer blur cannot tell how light the desktop behind the window is,
+and at the original 32% tint white text over a white page fell to about 1.9:1
+contrast. On 14 December 2026 the shell tint was raised to 58% and a navy
+reading well (`--reading-well`, 40%; `--search-well`, 30% for the search field)
+was added behind formula cards, settings rows, the update row and search. Over
+pure white, equations now sit at roughly 6.5:1 and the selected card at about
+5:1; over dark wallpaper the extra navy is barely visible, so the chosen look is
+kept. The cards' white and blue tints are layered on top of the well
+unchanged. Reduce transparency and the reduced-transparency or increased-contrast
+media queries clear both wells, so the solid surfaces are exactly as before.
+
 ## Blur and persistence
 
 Settings → Appearance → Background blur is a native range input from 0–40px,
