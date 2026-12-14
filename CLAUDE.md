@@ -25,10 +25,9 @@ revise from it, so **a wrong formula, unit or condition is the worst defect this
   `topic`, a plain-text `formula` (what gets copied), `latex` (what is drawn), `aliases`, `variables` with
   units, and optional `notes`, `booklet` page and `examKnowledge`.
 - **State is `localStorage`** under `formulasnap-*` keys: favourites, recents, subject and topic filters,
-  blur, reduce transparency. Favourites and recents store formula IDs.
+  glass style, reduce transparency. Favourites and recents store formula IDs.
 - **Native code** in `src-tauri/src/`: `shortcuts.rs` (global shortcut registration and validation, with
-  tests), `appearance.rs` (window blur through a non-public macOS API, resolved dynamically, with a
-  fallback to system vibrancy), `lib.rs` (commands and plugins).
+  tests), `appearance.rs` (rounded AppKit glass, HUD vibrancy, Windows Mica and solid fallback), `lib.rs` (commands and plugins).
 - **Updates.** The Tauri updater installs signed releases from GitHub Releases.
 
 **Every push to `main` ships to users.** `.github/workflows/release.yml` builds a signed universal macOS
@@ -40,7 +39,7 @@ staging step between `main` and every user's computer.
 
 | Path | Contents |
 | --- | --- |
-| `src/App.tsx`, `src/App.css` | The whole app shell: search, results, keyboard handling, favourites, recents, settings, blur |
+| `src/App.tsx`, `src/App.css` | The whole app shell: search, results, keyboard handling, favourites, recents, settings, material |
 | `src/components/` | `BrowserSite` (web landing page), `CollectionTabs`, `CopyConfirm`, `TopicPicker`, `ShortcutSettings`, `AppUpdates`, `FormulaEquation`, each with a test beside it |
 | `src/BrowserSite.css` | Styles for the web landing page only |
 | `src/data/formulas.ts` | The `Formula` type and the main library; merges the two files below |
@@ -62,14 +61,15 @@ npm run dev            # browser development, http://localhost:1420 (strict port
 npm run tauri dev      # the desktop app (needs Rust and Tauri's macOS prerequisites)
 
 npx tsc --noEmit       # typecheck
-npm test               # Vitest: 9 files, 34 tests
+npm test               # Vitest: 10 files, 33 tests
 npx vitest run src/data/formulas.test.ts    # one file
 npm run build          # desktop frontend -> dist/
 npm run build:web      # website -> dist-web/
 npm run preview:web    # then open the printed URL with /FormulaSnap/ appended
 npm run tauri build    # desktop bundle
 
-cargo test --manifest-path src-tauri/Cargo.toml --locked --lib   # native shortcut tests (macOS)
+cargo test --manifest-path src-tauri/Cargo.toml --locked --lib   # 7 native shortcut tests (macOS)
+cargo check --manifest-path src-tauri/Cargo.toml --locked --target x86_64-pc-windows-msvc
 node scripts/generate-exam-formulae.mjs      # regenerate docs/exam-formulae.md after changing exam extras
 ```
 
@@ -109,13 +109,13 @@ run it. There is no lint script. The release workflow runs `npm ci`, `npm test` 
 3. **"Copied" appears only after the clipboard write resolves.** Failures use the existing alert. Clear
    timers on unmount.
 4. **`localStorage` can fail or hold junk.** Wrap reads and writes, validate what comes back, clamp
-   numbers, and fall back to the default, as the blur preference does.
+   numbers, and fall back to the default, as the glass style preference does.
 5. **Keep the base version in `src-tauri/tauri.conf.json` moving forward only.** CI adds the workflow run
    number to the patch. Raise the minor or major for a new series; never lower it or reset the counter.
 6. **Never commit the updater private key.** The public key in `tauri.conf.json` must keep matching the
    `TAURI_SIGNING_PRIVATE_KEY` secret, or installed copies can no longer update.
-7. **Rust changes need the cargo tests and a real launch on macOS.** `appearance.rs` calls a non-public
-   API on the main thread; keep the dynamic symbol lookup and the fallback.
+7. **Rust changes need the cargo tests and a real launch on macOS.** Keep AppKit work on
+   the main thread. Never use rectangular WindowServer blur. Check Windows builds separately.
 8. **No new dependency without a clear need.** The app must stay small and instant.
 9. Match the existing style: one large `App.tsx`, small focused components with a test beside each, plain
    CSS classes. Do not split or restructure files as part of another change.
@@ -125,18 +125,21 @@ run it. There is no lint script. The release workflow runs `npm ci`, `npm test` 
 `docs/liquid-glass.md` and `docs/recreated-components.md` record the approved design. The owner chose it
 from a side-by-side comparison; do not restyle it unasked.
 
-- **One Frosted shell.** Navy `#0c131e` tint at 58% plus a 40% navy reading well behind cards, settings rows
-  and search (so text stays readable over white desktops), 9 px background blur by default (adjustable 0 to 40 px in
-  Settings, saved, with a reset), no decorative outer border, top gradient or rim highlight. Cards and
-  focus indicators keep their boundaries.
+- **Rounded native shell.** `set_window_material` returns mode and radius. Set `--window-radius`
+  from that response. Clip AppKit content and the material to the same 24 pt radius. Windows requests
+  DWM round corners (8 logical px) without a rectangular shadow. Use glass on macOS 26+, active HUD
+  vibrancy on older Macs, Mica on Windows 11 and solid otherwise. Only the browser uses CSS blur.
+- **Compact controls.** One draggable title row with platform controls, Phosphor icons with accessible
+  names and titles on buttons, search with a count, collection toolbar, results and platform key hints.
+  Keep navy reading wells behind equations, settings and search. Test over white and dark backgrounds.
 - **Palette.** White `#f7f9ff` for equations, `#c3ccda` for supporting labels, `#bddaff` for keyboard
   focus. No new accent colours.
 - **Typography** is the system font stack. Equations are KaTeX.
 - **Three recreated interactions,** reused rather than duplicated: `CopyConfirm` (check and "Copied" for
   1.8 s), `CollectionTabs` (one pill moving with spring 380 / 30 / 0.9), `TopicPicker` (grouped,
   searchable, portalled combobox).
-- **Preferences are respected.** Reduce transparency gives a solid reading surface and disables the blur
-  slider without losing its value. Reduced motion makes changes immediate. Increased contrast has its own
+- **Preferences are respected.** Reduce transparency removes the material without losing the saved
+  Regular or Clear style. Reduced motion makes changes immediate. Increased contrast has its own
   fallback. Follow both the Settings toggle and the CSS media queries.
 - **Text is never blurred.** Blur is behind the shell only.
 - **Phones.** The web library fits at 320 px, with full-width fields and larger touch targets.
@@ -162,7 +165,7 @@ from a side-by-side comparison; do not restyle it unasked.
 | Trusting a saved preference | Old or corrupt values exist in the wild | Validate, clamp, fall back |
 | Lowering or resetting the version | The updater treats the build as older and never installs it | Only raise the base version |
 | Replacing the updater public key or committing the private key | Existing installs can never update again, or the key leaks | Leave signing alone |
-| Claiming the native blur or shortcut "works" from a Linux or browser run | Rust and macOS behaviour was not exercised | Say which checks ran; native verification is a Mac launch |
+| Claiming the native material or shortcut "works" from a Linux or browser run | Rust and macOS behaviour was not exercised | Say which checks ran; native verification is a Mac launch |
 | Adding analytics, a network call or an AI feature | The app is local, offline and has no runtime AI | Do not add them |
 
 ## How to work here

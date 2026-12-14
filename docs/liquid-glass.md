@@ -1,74 +1,62 @@
-# FormulaSnap Frosted shell
+# Rounded desktop materials
 
-The user selected Frosted shell from the three-design comparison on 27 October
-2026, preferring 9px backdrop blur. The app now uses one frosted shell with the
-approved navy tint (now 32% after the −10% adjustment), zero outer rim
-highlight and quiet
-translucent content rows. The previous fixed-radius native Liquid Glass and HUD
-stack has been replaced so its optical treatment does not override the chosen
-blur value. Typography, search, formulae, favorites and shortcut behaviour are
-preserved.
+The previous WindowServer blur covered the rectangular window even where the
+webview was transparent. FormulaSnap no longer resolves or calls those private
+blur symbols. Tauri's macOS private API feature remains enabled for the
+transparent webview.
 
-## Readability over bright desktops
+## Native surface
 
-The WindowServer blur cannot tell how light the desktop behind the window is,
-and at the original 32% tint white text over a white page fell to about 1.9:1
-contrast. On 14 December 2026 the shell tint was raised to 58% and a navy
-reading well (`--reading-well`, 40%; `--search-well`, 30% for the search field)
-was added behind formula cards, settings rows, the update row and search. Over
-pure white, equations now sit at roughly 6.5:1 and the selected card at about
-5:1; over dark wallpaper the extra navy is barely visible, so the chosen look is
-kept. The cards' white and blue tints are layered on top of the well
-unchanged. Reduce transparency and the reduced-transparency or increased-contrast
-media queries clear both wells, so the solid surfaces are exactly as before.
+The desktop calls `set_window_material` on mount, preference changes, system
+media changes and window focus. Rust returns the applied mode and logical
+radius together. The panel uses that radius as `--window-radius`. Desktop
+HTML, body and root remain transparent. Only the browser applies CSS blur.
 
-## Blur and persistence
+- **macOS 26 and later** — On the main thread, look up NSGlassEffectView at
+  runtime and reuse a direct child below the webview. Use dark Aqua, a 62%
+  navy tint, width and height autoresizing, and a 24 pt radius. Regular is
+  the default. Clear is available in Settings while glass is active.
+- **Older macOS** — Use an active HUD NSVisualEffectView with the same radius.
+  Both Mac paths mask the content layer, including the webview, and invalidate
+  the shadow after changing the material.
+- **Windows** — Request DWM round corners and dark Mica through window-vibrancy.
+  DWM controls the actual curve. CSS uses the nominal 8 logical px radius.
+  The shadow option is off to avoid an undecorated rectangular frame.
+  Windows 10, unsupported effects and failed system checks use solid navy.
+  The direct windows-sys dependency supplies the DWM attribute, high contrast
+  query and per-user transparency preference unavailable through Tauri.
+- **Solid** — The app toggle, system transparency restrictions, increased
+  contrast or forced colors remove the native effect. CSS starts solid while
+  awaiting the desktop response. Forced colors use native checkboxes and
+  system outlines.
 
-Settings → Appearance → Background blur is a native range input from 0–40px,
-starting at 9px. It applies live, displays its numeric value, persists locally
-under `formulasnap-background-blur`, and has a reset to 9px. Invalid saved values
-fall back to 9px; finite out-of-range values are clamped. Reduce transparency
-uses a solid reading surface, disables the slider and preserves its value for
-when transparency is restored.
+Only `clear` opts into Clear under `formulasnap-glass-style`. Missing, invalid
+or inaccessible values give Regular. The retired `formulasnap-background-blur`
+key is ignored. A solid surface preserves the user's style choice.
 
-On macOS, `appearance.rs` applies a per-window WindowServer blur radius, on
-AppKit's main thread. It uses the same `CGSMainConnectionID` /
-`CGSSetWindowBackgroundBlurRadius` ABI used by
-[winit 0.30.12](https://github.com/rust-windowing/winit/blob/v0.30.12/src/platform_impl/macos/ffi.rs).
-These are non-public Apple APIs: symbols are resolved dynamically and a missing
-symbol or failure falls back to AppKit HUD vibrancy. Settings explicitly reports
-system-managed blur in that case. This dependency on a non-public macOS API can
-break on a future OS and is unsuitable for a Mac App Store submission; this app
-is distributed through its existing signed-updater GitHub release pipeline.
+## Verification on 14 December 2026
 
-The native call checks macOS Reduce Transparency and Increase Contrast. The
-frontend also follows the matching CSS media queries and re-applies preferences
-when those signals change. The native effect never blurs formula text or
-captures screenshots of other applications. The web library and comparison demo
-use CSS backdrop filtering; their pixels will differ from native WindowServer
-blur even at the same nominal radius.
+A macOS 27 Apple Silicon debug bundle showed rounded glass with no rectangular
+blur or square shadow over white and dark test windows. Switching to solid,
+restoring glass, resizing, relaunching with Clear saved, search, expansion
+and Escape were exercised. The README captures come from this Mac.
 
-## Verification
+Spot checks used flat background pixels from Retina screenshots and the
+specified foreground colors, converted to relative luminance. These samples
+do not cover every text state or display profile.
 
-- 33 frontend tests pass, including blur default, live CSS application,
-  persistence, reset, invalid preferences and the readability toggle.
-- 7 native shortcut tests pass; native code checks and the local release app
-  compiles. Local updater artifact signing requires the CI-only private key;
-  the local app bundle is available for visual verification without it.
-- Native UI verified at 9px, then 20px, with Reduce transparency on/off and
-  restored to 9px. No fallback or application error was reported in Settings.
-- The public iPhone comparison keeps all three treatments, starts at 9px for a
-  new visit and includes a blur slider inside preview Settings. Saved demo
-  appearance choices remain respected.
+| Material and background | Shell label #c3ccda | Selected equation #f7f9ff |
+| --- | ---: | ---: |
+| Regular over white | 7.96:1 | 12.48:1 |
+| Clear over white | 5.44:1 | 10.78:1 |
+| Regular over dark | 10.99:1 | 14.12:1 |
 
-## References
+The web library and Settings fit at 320 CSS px in Chromium and WebKit.
+The automated checks include 33 frontend tests and seven Rust tests. The
+Windows GNU target cross-checked on macOS.
 
-- [Apple: Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)
-- [Apple: Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
-- [Apple: Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
-- [Tauri window-vibrancy](https://github.com/tauri-apps/window-vibrancy)
-- [Anthropic frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design)
-- [Watermelon UI review and shortlist](watermelon-ui-review.md)
-
-The [recreated control notes](recreated-components.md) document the Watermelon
-patterns, REA package analysis and current appearance values.
+Before release, repeat the corner, resize, accessibility setting and shortcut
+checks on macOS 26, older macOS and Windows 10/11. Verify Windows single
+instance on relaunch. Check repeated shortcut reveals from another app, all
+keyboard controls and VoiceOver announcements on the Mac. The accessibility
+tree inspection alone does not verify spoken output.

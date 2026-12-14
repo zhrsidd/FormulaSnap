@@ -176,20 +176,17 @@ not an official list of formulae that must be memorised.
 
 ### Glass appearance
 
-[Try the interactive glass comparison](https://zhrsidd.github.io/FormulaSnap/demos/glass/index.html)
-on a phone or desktop. The demo compares proposed treatments; it does not
-change the installed app’s appearance.
+FormulaSnap uses a rounded Liquid Glass window on macOS 26 and later. In
+**Settings → Appearance**, choose Regular or Clear. Older Macs use HUD
+vibrancy. Windows 11 requests Mica and rounded corners. Windows 10 and
+systems where the effect is unavailable use a solid navy panel.
 
-The desktop app uses the selected Frosted shell with 9px background blur by
-default. Settings lets you adjust it live from 0–40px, save it, or reset to 9px.
-Unsupported macOS versions fall back to system-managed vibrancy. Windows has no
-adjustable background blur, so the Windows app uses a solid surface.
-The shell uses a −10% tint adjustment with no decorative edge highlight.
-Watermelon-inspired copy confirmation, moving collection selection and a
-searchable grouped topic picker are [documented here](docs/recreated-components.md).
-The web demo uses translucent CSS surfaces. Settings includes **Reduce
-transparency**, and reduced-motion, reduced-transparency and increased-contrast
-preferences have visual fallbacks. See [design and verification](docs/liquid-glass.md).
+**Reduce transparency** switches to a solid reading surface without changing
+your glass preference. System transparency and contrast settings also take
+priority. The browser library uses CSS backdrop filtering. The old blur
+slider is retired because the operating system controls the native material.
+
+See [appearance and verification](docs/liquid-glass.md) for platform details.
 
 Formula entries can include:
 

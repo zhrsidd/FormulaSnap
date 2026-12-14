@@ -29,7 +29,7 @@ export function BrowserSite({ children }: { children: ReactNode }) {
       </div>
       <figure className="hero-preview">
         <div className="preview-caption"><img src={logo} alt="" width="24" height="24" /><span>Small app. Everything in reach.</span><span className="preview-tag">macOS</span></div>
-        <img className="preview-image" src={details} alt="FormulaSnap showing Newton’s second law, with its variables and units expanded" width="1268" height="1026" fetchPriority="high" />
+        <img className="preview-image" src={details} alt="FormulaSnap showing Newton’s second law, with its variables and units expanded" width="1300" height="1040" fetchPriority="high" />
         <figcaption>More than an equation. The meaning behind every symbol.</figcaption>
       </figure>
     </section>
@@ -47,7 +47,7 @@ export function BrowserSite({ children }: { children: ReactNode }) {
         <p className="mac-note">A lightweight app for Intel and Apple Silicon.</p>
       </div>
       <div className="site-features">
-        <article className="feature-thumbnail"><img src={search} alt="A fuzzy search finding centripetal force and acceleration even with a misspelt search" width="1278" height="1024" loading="lazy" /><div><h3>A typo won’t slow you down.</h3><p>Search names, topics, variables or units. Fuzzy search helps you find what you mean.</p></div></article>
+        <article className="feature-thumbnail"><img src={search} alt="A fuzzy search finding centripetal force and acceleration even with a misspelt search" width="1300" height="1040" loading="lazy" /><div><h3>A typo won’t slow you down.</h3><p>Search names, topics, variables or units. Fuzzy search helps you find what you mean.</p></div></article>
         <article className="feature-note"><span className="feature-symbol" aria-hidden="true">⌘</span><div><h3>Your shortcut. Your workspace.</h3><p>Choose your own key combination, resize the window, and keep favourite formulae a keypress away.</p></div></article>
       </div>
     </section>
