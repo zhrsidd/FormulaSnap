@@ -16,7 +16,7 @@ revise from it, so **a wrong formula, unit or condition is the worst defect this
 ## How it is built
 
 - **Tauri 2 (Rust) + React 19 + TypeScript (strict) + Vite 8.** Search is Fuse.js; equations render with
-  KaTeX; `motion` drives the one moving selection pill. Plain CSS, no Tailwind, no component library.
+  KaTeX. The Web Animations API moves the selection pill. Plain CSS, no Tailwind, no component library.
 - **One codebase, two targets.** `isTauri()` in `src/App.tsx` decides at run time. Desktop builds go to
   `dist/` with base `/`; the web build (`--mode web`) goes to `dist-web/` with base `/FormulaSnap/`, so
   neither can overwrite the other. Window controls, Always on Top and the global shortcut are desktop-only
@@ -61,7 +61,7 @@ npm run dev            # browser development, http://localhost:1420 (strict port
 npm run tauri dev      # the desktop app (needs Rust and Tauri's macOS prerequisites)
 
 npx tsc --noEmit       # typecheck
-npm test               # Vitest: 10 files, 33 tests
+npm test               # Vitest: 10 files, 34 tests
 npx vitest run src/data/formulas.test.ts    # one file
 npm run build          # desktop frontend -> dist/
 npm run build:web      # website -> dist-web/
@@ -131,13 +131,17 @@ from a side-by-side comparison; do not restyle it unasked.
   vibrancy on older Macs, Mica on Windows 11 and solid otherwise. Only the browser uses CSS blur.
 - **Compact controls.** One draggable title row with native AppKit controls on Mac, Phosphor icons with accessible
   names and titles on buttons, search with a count, collection toolbar, results and platform key hints.
-  Keep navy reading wells behind equations and settings. Desktop search uses a focus divider. Test over white and dark backgrounds.
+  Keep navy reading wells behind equations and settings. Desktop search uses a focus divider. Other keyboard controls use an underline, with system outlines in forced colors. Test over white and dark backgrounds.
 - **Palette.** White `#f7f9ff` for equations, `#c3ccda` for supporting labels, `#bddaff` for keyboard
   focus. No new accent colours.
 - **Typography** is the system font stack. Equations are KaTeX.
 - **Three recreated interactions,** reused rather than duplicated: `CopyConfirm` (check and "Copied" for
-  1.8 s), `CollectionTabs` (one pill moving with spring 380 / 30 / 0.9), `TopicPicker` (grouped,
+  1.8 s), `CollectionTabs` (one moving pill), `TopicPicker` (grouped,
   searchable, portalled combobox).
+- **Desktop filters.** The funnel beside Settings opens Subject and Module. Reuse the stored topic key
+  and grouped picker. Escape dismisses the picker first, then the filter card.
+- **Small desktop build.** Exclude web-only demos and marketing assets from desktop releases. Ship
+  WOFF2 fonts there and keep browser fallbacks in the web build.
 - **Preferences are respected.** Reduce transparency removes the material without losing the saved
   Regular or Clear style. Reduced motion makes changes immediate. Increased contrast has its own
   fallback. Follow both the Settings toggle and the CSS media queries.

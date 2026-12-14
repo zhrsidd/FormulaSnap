@@ -59,7 +59,7 @@ These values are for the focused window with native title bar controls.
 Repeat both styles over light and dark backgrounds when changing the tint.
 
 The web library and Settings fit at 320 CSS px in Chromium and WebKit.
-The automated checks include 33 frontend tests and seven Rust tests. The
+The automated checks include 34 frontend tests and seven Rust tests. The
 Windows GNU target cross-checked on macOS.
 
 Before release, repeat the corner, resize, accessibility setting and shortcut

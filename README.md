@@ -75,7 +75,7 @@ FormulaSnap lets you instantly search Maths and Physics formulas from anywhere o
 - ⭐ Save frequently used formulas as Favorites
 - 🕘 Quickly access recently copied formulas
 - 📖 Expand formulas to view variables, units, and additional notes
-- 🎯 Filter formulas by subject and topic
+- 🎯 Open the funnel next to Settings to filter by subject and module. Changes save immediately. Choose Reset to clear both.
 - 🪟 Resizable desktop window and optional Always on Top mode
 - 💾 Favorites, recents, filters, and settings are stored locally
 - 🔄 Signed automatic desktop updates from GitHub Releases

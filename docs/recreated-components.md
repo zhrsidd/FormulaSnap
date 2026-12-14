@@ -5,13 +5,10 @@ Continuous Tabs and grouped Combobox patterns.
 
 ## Appearance
 
-The single shell retains its existing system typography and layout. The palette
-is navy `#0c131e` at 32% opacity (the demo's 42% base minus 10 percentage points),
-white `#f7f9ff` for equations, `#c3ccda` for supporting labels and `#bddaff` for
-keyboard focus. Decorative outer borders, top gradients and inset rim highlights
-are removed. These correspond to tint adjustment −10% and edge highlight 0 in
-the comparison. The 9px default blur, live Settings slider, persistence and solid
-reading mode remain intact. Cards and focus indicators retain their boundaries.
+See [the native material stack](liquid-glass.md). A divider marks desktop search
+focus. Other keyboard controls use a short underline. Forced colors retain
+system outlines. The desktop filter card opens from the funnel next to Settings
+and saves Subject and Module immediately. Reset clears both filters.
 
 ## Recreated interactions
 
@@ -20,8 +17,7 @@ reading mode remain intact. Cards and focus indicators retain their boundaries.
   be duplicated. Cleanup removes the timer; failures use the existing alert.
   The keyboard copy-and-hide shortcut remains intact.
 - **Continuous Tabs:** one selection pill moves between the existing collection
-  filters with the reference's spring constants (380 stiffness, 30 damping,
-  0.9 mass). Controlled state preserves the current search, topic and saved
+  filters using a 280 ms Web Animations transition. Controlled state preserves the current search, topic and saved
   formulae. Toggle-button semantics, a labelled toolbar and roving keyboard
   focus support Left/Right, Home and End. Reduced motion makes changes immediate.
 - **Grouped topic picker:** an editable combobox with grouped options, search,
@@ -52,8 +48,7 @@ Summary evidence:
 `ev_9db091c1ebbbe0a042d66adeca052d623e773519d95cf8c2411fc1c54396b17d`.
 A complete local evidence bundle and package URL/SHA-256 manifest are retained
 under `outputs/watermelon-rea/`; raw investigation assets are not app runtime
-content. The recreated controls use Motion from `motion/react`, not two competing
-Motion packages, and use FormulaSnap CSS rather than importing demo screens.
+content. The controls use CSS and the Web Animations API.
 See [third-party notice](../THIRD_PARTY_NOTICES.md).
 
 Reference packages:
@@ -64,7 +59,7 @@ Reference packages:
 
 ## Validation
 
-33 frontend tests cover existing formula behaviour and the new copy outcome,
+34 frontend tests cover existing formula behaviour and the new copy outcome,
 timer cleanup, topic search/selection/dismissal, collection keyboard movement,
 and persisted topic selection across subjects and collections. The production
 frontend build and all 7 native shortcut tests pass. Browser checks include

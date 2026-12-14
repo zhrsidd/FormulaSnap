@@ -19,7 +19,7 @@ html.browser-document body {
 .browser-site { --site-muted: #a5b0c4; --site-blue: #a7c6ff; color: #edf2fb; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .site-width { width: min(1200px, calc(100% - 64px)); margin-inline: auto; }
 .browser-site a { color: inherit; text-decoration: none; }
-.browser-site a:focus-visible, .browser-site button:focus-visible, .browser-site select:focus-visible { outline: 2px solid #b5d2ff; outline-offset: 5px; }
+.browser-site a:focus-visible, .browser-site button:focus-visible, .browser-site select:focus-visible { outline: none; box-shadow: inset 0 -2px #bddaff; }
 .site-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 25px; border-bottom: 1px solid #ffffff12; }
 .site-brand { display: inline-flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 700; letter-spacing: -.6px; }
 .site-brand img { border-radius: 10px; }
@@ -54,7 +54,7 @@ html.browser-document body {
 .browser-site .subtitle { font-size: 12px; margin-top: 8px; color: var(--site-muted); }
 .browser-site .settings-button { background: #ffffff07; border: 1px solid #ffffff15; }
 .browser-site .search { margin-top: 0; background: #ffffff08; border: 1px solid #9bb7e52b; border-radius: 10px; font-size: 15px; padding: 17px 18px 17px 48px; }
-.browser-site .search:focus { border-color: #94b9f2; box-shadow: 0 0 0 3px #7caaff15; }
+.browser-site .search:focus { border-bottom-color: #bddaff; }
 .browser-filters { display: flex; flex-wrap: wrap; gap: 20px; align-items: end; margin: 19px 0 24px; }
 .browser-filters label { display: flex; flex-direction: column; gap: 8px; color: #95a6bf; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
 .browser-filters select { border: 1px solid #ffffff1c; border-radius: 7px; color: #dfe8f7; background: #192335; padding: 10px 32px 10px 12px; max-width: 320px; min-width: 175px; font-size: 12px; }

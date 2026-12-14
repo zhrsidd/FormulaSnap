@@ -1,3 +1,4 @@
+import { FunnelSimpleIcon } from "@phosphor-icons/react/dist/csr/FunnelSimple";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { StarIcon } from "@phosphor-icons/react/dist/csr/Star";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
@@ -38,11 +39,8 @@ import { AppUpdates } from "./components/AppUpdates";
 import { formulas, type Formula } from "./data/formulas";
 import { PEARSON_FORMULA_BOOK } from "./data/pearsonFormulas";
 
-type SubjectFilter =
-  | "All"
-  | "Physics"
-  | "Maths"
-  | "Further Mathematics";
+const subjects = ["All", "Physics", "Maths", "Further Mathematics"] as const;
+type SubjectFilter = typeof subjects[number];
 
 // The same frontend runs in Tauri and in a regular browser.
 const isDesktop = isTauri();
@@ -153,36 +151,11 @@ function App() {
       : [...current, id]);
   };
 
-  // Settings
-  const [alwaysOnTop, setAlwaysOnTop] = useState(() => {
-    const saved = readSetting(
-      "formulasnap-always-on-top"
-    );
-
-    if (saved === null) {
-      return true;
-    }
-
-    return saved === "true";
+  const [alwaysOnTop, setAlwaysOnTop] = useState(() => readSetting("formulasnap-always-on-top") !== "false");
+  const [selectedSubject, setSelectedSubject] = useState<SubjectFilter>(() => {
+    const saved = readSetting("formulasnap-subject");
+    return subjects.find(subject => subject === saved) ?? "All";
   });
-
-  const [selectedSubject, setSelectedSubject] =
-    useState<SubjectFilter>(() => {
-      const saved = readSetting(
-        "formulasnap-subject"
-      ) as SubjectFilter | null;
-
-      if (
-        saved === "Physics" ||
-        saved === "Maths" ||
-        saved === "Further Mathematics"
-      ) {
-        return saved;
-      }
-
-      return "All";
-    });
-
   const [selectedTopic, setSelectedTopic] = useState(
     () =>
       readSetting("formulasnap-topic")?.replace(/^FPM([123])$/, "Further Pure $1") ??
@@ -190,6 +163,31 @@ function App() {
   );
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const filtered = selectedSubject !== "All" || selectedTopic !== "All";
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const dismiss = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Element && !filtersRef.current?.contains(target) && !target.closest(".topic-popup")) {
+        setFiltersOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [filtersOpen]);
+
+  function closeFilters() {
+    setFiltersOpen(false);
+    searchRef.current?.focus();
+  }
+
   const resultsRef = useRef<HTMLDivElement>(null);
   const scrollSelection = useRef(isDesktop);
   const [navigationRequest, setNavigationRequest] = useState(0);
@@ -210,6 +208,7 @@ function App() {
       scrollSelection.current = true;
       setNavigationRequest((current) => current + 1);
       setShowSettings(false);
+      setFiltersOpen(false);
       setExpandedId(null);
       setQuery("");
       setSelectedIndex(0);
@@ -231,42 +230,13 @@ function App() {
   // Apply and save Always on Top
   useEffect(() => {
     if (!isDesktop) return;
-    const updateAlwaysOnTop = async () => {
-      try {
-        await invoke("set_always_on_top", {
-          enabled: alwaysOnTop,
-        });
-
-        saveSetting(
-          "formulasnap-always-on-top",
-          String(alwaysOnTop)
-        );
-      } catch (error) {
-        console.error(
-          "Could not change always-on-top:",
-          error
-        );
-      }
-    };
-
-    updateAlwaysOnTop();
+    void invoke("set_always_on_top", { enabled: alwaysOnTop })
+      .then(() => saveSetting("formulasnap-always-on-top", String(alwaysOnTop)))
+      .catch(error => console.error("Could not change always-on-top:", error));
   }, [alwaysOnTop]);
 
-  // Save subject
-  useEffect(() => {
-    saveSetting(
-      "formulasnap-subject",
-      selectedSubject
-    );
-  }, [selectedSubject]);
-
-  // Save topic
-  useEffect(() => {
-    saveSetting(
-      "formulasnap-topic",
-      selectedTopic
-    );
-  }, [selectedTopic]);
+  useEffect(() => saveSetting("formulasnap-subject", selectedSubject), [selectedSubject]);
+  useEffect(() => saveSetting("formulasnap-topic", selectedTopic), [selectedTopic]);
 
   // Available topics for currently selected subject
   const availableTopics = useMemo(() => {
@@ -380,6 +350,9 @@ function App() {
       { label: collection !== "all" ? collectionLabel : selectedTopic === "All" ? "All formulae" : selectedTopic, items: isDesktop && selectedTopic === "All" && collection === "all" ? [] : filteredFormulas.filter((item) => !savedIds.has(item.id)).sort((a, b) => collection !== "all" ? compareExamFormulae(a, b) : 0) },
     ].filter((section) => section.items.length > 0);
   }, [isSearching, query, fuse, filteredFormulas, favoriteIds, recentIds, favoriteSet, selectedTopic, collection, collectionLabel]);
+  const sectionLabels = useMemo(() => new Map(sections.map(section =>
+    [section.items[0]?.id, section.label]
+  )), [sections]);
   const matchingResults = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   const visibleResults = useMemo(() => isDesktop ? matchingResults : matchingResults.slice(0, browserLimit), [matchingResults, browserLimit]);
 
@@ -451,6 +424,7 @@ function App() {
       if (event.key === "Escape") {
         event.preventDefault();
 
+        if (filtersOpen) { closeFilters(); return; }
         if (showSettings) {
           setShowSettings(false);
 
@@ -465,9 +439,7 @@ function App() {
         return;
       }
 
-      if (showSettings) {
-        return;
-      }
+      if (showSettings || filtersOpen) return;
 
       if (
         event.code === "Space" &&
@@ -555,9 +527,24 @@ function App() {
     visibleResults,
     selectedIndex,
     showSettings,
+    filtersOpen,
     appWindow,
     copyFormula,
   ]);
+
+  const subjectField = (
+    <select aria-label="Subject" className="setting-select" value={selectedSubject}
+      autoFocus={filtersOpen} onChange={event => {
+        setSelectedSubject(event.target.value as SubjectFilter);
+        setSelectedTopic("All");
+      }}>
+      {subjects.map(subject => <option key={subject} value={subject}>
+        {subject === "All" ? "All subjects" : subject}
+      </option>)}
+    </select>
+  );
+  const moduleField = <TopicPicker label={isDesktop ? "Module" : "Topic"}
+    value={selectedTopic} topics={availableTopics} onChange={setSelectedTopic} />;
 
   return (
     <main className={isDesktop ? "app" : "app browser-app"}>
@@ -570,10 +557,29 @@ function App() {
             <h2 id="library-heading">Formula library</h2>
             <p className="subtitle">Search, explore, and make the useful ones yours.</p>
           </div>}
-          {!showSettings && <button className="settings-button" onClick={() => setShowSettings(true)}
-            title="Open Settings" aria-label="Open Settings">
-            <GearSixIcon aria-hidden size={20} />
-          </button>}
+          {!showSettings && <div className="heading-actions">
+            {isDesktop && <div ref={filtersRef}>
+              <button title={filtered ? `Filters · ${selectedSubject} · ${selectedTopic}` : "Filters"}
+                aria-label="Filters" aria-haspopup="dialog" aria-expanded={filtersOpen}
+                aria-controls={filtersOpen ? "filter-card" : undefined}
+                onClick={() => setFiltersOpen(open => !open)}>
+                <FunnelSimpleIcon size={19} weight={filtered ? "fill" : "regular"} aria-hidden />
+              </button>
+              {filtersOpen && <div className="filter-card" id="filter-card" role="dialog" aria-label="Filters">
+                <div className="filter-title">
+                  <strong>Filters</strong>
+                  <button disabled={!filtered} onClick={() => { setSelectedSubject("All"); setSelectedTopic("All"); }}>Reset</button>
+                </div>
+                <label>Subject<span className="subject-field">{subjectField}<CaretDownIcon aria-hidden /></span></label>
+                <div>Module{moduleField}</div>
+                <button className="filter-done" onClick={closeFilters}>Done</button>
+              </div>}
+            </div>}
+            <button className="settings-button" onClick={() => { setFiltersOpen(false); setShowSettings(true); }}
+              title="Open Settings" aria-label="Open Settings">
+              <GearSixIcon aria-hidden size={20} />
+            </button>
+          </div>}
           {isDesktop && isWindows && <div className="window-buttons">
             <button title="Minimize" aria-label="Minimize" onClick={() => appWindow?.minimize()}>
               <MinusIcon aria-hidden />
@@ -623,10 +629,8 @@ function App() {
             </div>
 
             {!isDesktop && <div className="browser-filters">
-              <label>Subject<select value={selectedSubject} onChange={event => { setSelectedSubject(event.target.value as SubjectFilter); setSelectedTopic("All"); }}>
-                {["All", "Physics", "Maths", "Further Mathematics"].map(subject => <option key={subject} value={subject}>{subject === "All" ? "All subjects" : subject}</option>)}
-              </select></label>
-              <div className="browser-topic-filter"><span>Topic</span><TopicPicker value={selectedTopic} topics={availableTopics} onChange={setSelectedTopic} /></div>
+              <label>Subject{subjectField}</label>
+              <div className="browser-topic-filter"><span>Topic</span>{moduleField}</div>
               <span className="browser-result-count" role="status">{matchingResults.length} formulae{isSearching ? " found" : " to explore"}</span>
             </div>}
 
@@ -638,14 +642,8 @@ function App() {
               {visibleResults.map(
                 (item, index) => (
                   <Fragment key={item.id}>
-                  {!isSearching && sections.some((_, sectionIndex) =>
-                    index === sections.slice(0, sectionIndex).reduce((total, section) => total + section.items.length, 0)
-                  ) && (
-                    <h3 className="results-section-label">
-                      {sections.find((_, sectionIndex) =>
-                        index === sections.slice(0, sectionIndex).reduce((total, section) => total + section.items.length, 0)
-                      )?.label}
-                    </h3>
+                  {!isSearching && sectionLabels.has(item.id) && (
+                    <h3 className="results-section-label">{sectionLabels.get(item.id)}</h3>
                   )}
                   <div
                     className={`formula-card ${
@@ -827,7 +825,6 @@ function App() {
               </button>
             </div>
 
-            {/* Search Scope */}
             <div className="settings-section-label">
               Appearance
             </div>
@@ -850,60 +847,11 @@ function App() {
               </label>
             </div>
 
-            <div className="settings-section-label">Search Scope</div>
-
-            {/* Subject */}
-            <div className="setting-row">
-              <div>
-                <strong>Subject</strong>
-
-                <p>
-                  Limit search to one
-                  subject
-                </p>
-              </div>
-
-              <select
-                className="setting-select setting-select-wide"
-                aria-label="Subject"
-                value={selectedSubject}
-                onChange={(event) => {
-                  const value =
-                    event.target
-                      .value as SubjectFilter;
-
-                  setSelectedSubject(
-                    value
-                  );
-
-                  setSelectedTopic(
-                    "All"
-                  );
-                }}
-              >
-                <option value="All">
-                  All
-                </option>
-
-                <option value="Physics">
-                  Physics
-                </option>
-
-                <option value="Maths">
-                  Maths
-                </option>
-
-                <option value="Further Mathematics">
-                  Further Mathematics
-                </option>
-
-              </select>
-            </div>
-
-            <div className="setting-row topic-setting-row">
-              <div><strong>Topic</strong><p>Search or browse your syllabus</p></div>
-              <TopicPicker value={selectedTopic} topics={availableTopics} onChange={setSelectedTopic} />
-            </div>
+            {!isDesktop && <>
+              <div className="settings-section-label">Search Scope</div>
+              <div className="setting-row"><strong>Subject</strong>{subjectField}</div>
+              <div className="setting-row topic-setting-row"><strong>Topic</strong>{moduleField}</div>
+            </>}
 
             {/* Window */}
             {isDesktop && <>

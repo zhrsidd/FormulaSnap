@@ -66,3 +66,33 @@ it("expands with Space, waits for the copy before hiding and closes Settings fir
   fireEvent.keyDown(screen.getByLabelText("Search formulas"), { key: "Escape" });
   expect(hide).toHaveBeenCalledTimes(2);
 });
+
+it("filters by subject and module, dismisses nested popups and restores search", async () => {
+  render(<App />);
+  const button = screen.getByRole("button", { name: "Filters" });
+  fireEvent.click(button);
+  const subject = screen.getByLabelText("Subject");
+  expect(document.activeElement).toBe(subject);
+  fireEvent.change(subject, { target: { value: "Maths" } });
+  const module = screen.getByLabelText("Module");
+  fireEvent.focus(module);
+  fireEvent.keyDown(module, { key: "Escape" });
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  fireEvent.focus(module);
+  const option = screen.getByRole("option", { name: "Mechanics 1" });
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
+  fireEvent.click(screen.getByText("Done"));
+  expect(document.activeElement).toBe(screen.getByLabelText("Search formulas"));
+  expect(localStorage.getItem("formulasnap-topic")).toBe("Mechanics 1");
+  expect(screen.getByLabelText("Expand Newton's Second Law")).toBeTruthy();
+  fireEvent.click(button);
+  fireEvent.click(screen.getByText("Reset"));
+  fireEvent.keyDown(screen.getByLabelText("Subject"), { key: "Escape" });
+  expect(hide).not.toHaveBeenCalled();
+  expect(localStorage.getItem("formulasnap-topic")).toBe("All");
+  fireEvent.click(button);
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(document.querySelector('[data-material="glass"]')).toBeTruthy());
+});

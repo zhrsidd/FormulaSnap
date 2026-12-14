@@ -15,11 +15,14 @@ function groupFor(topic: string) {
 }
 
 /** Editable grouped combobox: focus stays in the input, options follow aria-activedescendant. */
-export function TopicPicker({ value, topics, onChange }: {
+export function TopicPicker({ value, topics, onChange, label = "Topic" }: {
+  label?: "Topic" | "Module";
   value: string; topics: string[]; onChange: (topic: string) => void;
 }) {
   const id = useId();
+  const plural = label === "Module" ? "modules" : "topics";
   const [open, setOpen] = useState(false);
+  const toggleLabel = open ? `Close ${plural}` : `Show ${plural}`;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState<CSSProperties>({});
@@ -29,8 +32,8 @@ export function TopicPicker({ value, topics, onChange }: {
   const options = useMemo(() => {
     const all: TopicOption[] = [{ value: "All", group: "" }, ...topics.map(topic => ({ value: topic, group: groupFor(topic) }))];
     const needle = query.trim().toLowerCase();
-    return all.filter(item => (item.value === "All" ? "All topics" : item.value).toLowerCase().includes(needle));
-  }, [topics, query]);
+    return all.filter(item => (item.value === "All" ? `All ${plural}` : item.value).toLowerCase().includes(needle));
+  }, [topics, query, plural]);
   const current = options[Math.min(active, options.length - 1)];
   function show() { setQuery(""); setActive(0); setOpen(true); }
   function choose(topic: string) { onChange(topic); setOpen(false); setQuery(""); }
@@ -66,9 +69,9 @@ export function TopicPicker({ value, topics, onChange }: {
     if (open && current) document.getElementById(`${id}-${encodeURIComponent(current.value)}`)?.scrollIntoView({ block: "nearest" });
   }, [open, current, id]);
   return <div className="topic-picker" data-topic-picker ref={anchor}>
-    <input ref={input} role="combobox" aria-label="Topic" autoComplete="off" aria-autocomplete="list"
+    <input ref={input} role="combobox" aria-label={label} autoComplete="off" aria-autocomplete="list"
       aria-expanded={open} aria-controls={`${id}-list`} aria-activedescendant={open && current ? `${id}-${encodeURIComponent(current.value)}` : undefined}
-      value={open ? query : value === "All" ? "All topics" : value} placeholder="Search topics…"
+      value={open ? query : value === "All" ? `All ${plural}` : value} placeholder={`Search ${plural}…`}
       onFocus={show} onChange={event => { setQuery(event.target.value); setActive(0); setOpen(true); }}
       onBlur={event => { if (!popup.current?.contains(event.relatedTarget as Node)) setOpen(false); }}
       onKeyDown={event => {
@@ -83,13 +86,13 @@ export function TopicPicker({ value, topics, onChange }: {
         } else if (event.key === "Enter" && open) { event.preventDefault(); if (current) choose(current.value); }
         else if (open && (event.key === "Home" || event.key === "End")) { event.preventDefault(); setActive(event.key === "Home" ? 0 : Math.max(0, options.length - 1)); }
       }} />
-    <button type="button" className="topic-chevron" title={open ? "Close topics" : "Show topics"} aria-label={open ? "Close topics" : "Show topics"}
+    <button type="button" className="topic-chevron" title={toggleLabel} aria-label={toggleLabel}
       onMouseDown={event => event.preventDefault()} onClick={() => { if (open) setOpen(false); else { input.current?.focus(); show(); } }}>
       <CaretDownIcon aria-hidden />
     </button>
     {open && createPortal(<div ref={popup} className="topic-popup" data-topic-picker style={position}>
-      <div id={`${id}-list`} role="listbox" aria-label="Topics">
-        {!options.length && <p className="topic-empty">No matching topics</p>}
+      <div id={`${id}-list`} role="listbox" aria-label={`${label}s`}>
+        {!options.length && <p className="topic-empty">No matching {plural}</p>}
         {Array.from(new Set(options.map(option => option.group))).map(group => <div key={group} role={group ? "group" : undefined}
           aria-label={group || undefined}>
           {group && <div className="topic-group-label">{group}</div>}
@@ -97,7 +100,7 @@ export function TopicPicker({ value, topics, onChange }: {
             id={`${id}-${encodeURIComponent(option.value)}`} role="option" aria-selected={value === option.value}
             data-active={current?.value === option.value} onMouseDown={event => event.preventDefault()}
             onClick={() => choose(option.value)}>
-            <span>{option.value === "All" ? "All topics" : option.value}</span>
+            <span>{option.value === "All" ? `All ${plural}` : option.value}</span>
             {value === option.value && <CheckIcon aria-hidden />}
           </div>)}
         </div>)}
