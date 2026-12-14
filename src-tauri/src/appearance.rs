@@ -67,7 +67,7 @@ fn apply(window: &tauri::WebviewWindow, reduce: bool, clear: bool) -> Result<&'s
                 12. / 255.,
                 19. / 255.,
                 30. / 255.,
-                0.62,
+                if clear { 0.62 } else { 0.36 },
             );
             glass.setTintColor(Some(&tint));
             mode = "glass";

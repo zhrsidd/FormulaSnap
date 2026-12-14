@@ -129,9 +129,9 @@ from a side-by-side comparison; do not restyle it unasked.
   from that response. Clip AppKit content and the material to the same 24 pt radius. Windows requests
   DWM round corners (8 logical px) without a rectangular shadow. Use glass on macOS 26+, active HUD
   vibrancy on older Macs, Mica on Windows 11 and solid otherwise. Only the browser uses CSS blur.
-- **Compact controls.** One draggable title row with platform controls, Phosphor icons with accessible
+- **Compact controls.** One draggable title row with native AppKit controls on Mac, Phosphor icons with accessible
   names and titles on buttons, search with a count, collection toolbar, results and platform key hints.
-  Keep navy reading wells behind equations, settings and search. Test over white and dark backgrounds.
+  Keep navy reading wells behind equations and settings. Desktop search uses a focus divider. Test over white and dark backgrounds.
 - **Palette.** White `#f7f9ff` for equations, `#c3ccda` for supporting labels, `#bddaff` for keyboard
   focus. No new accent colours.
 - **Typography** is the system font stack. Equations are KaTeX.

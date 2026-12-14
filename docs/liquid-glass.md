@@ -13,9 +13,11 @@ radius together. The panel uses that radius as `--window-radius`. Desktop
 HTML, body and root remain transparent. Only the browser applies CSS blur.
 
 - **macOS 26 and later** — On the main thread, look up NSGlassEffectView at
-  runtime and reuse a direct child below the webview. Use dark Aqua, a 62%
-  navy tint, width and height autoresizing, and a 24 pt radius. Regular is
-  the default. Clear is available in Settings while glass is active.
+  runtime and reuse a direct child below the webview. Use dark Aqua, width and
+  height autoresizing, and a 24 pt radius. Regular uses 36% native navy tint
+  with 28% CSS shading. Clear uses 62% native tint and 38% CSS shading to
+  keep labels legible over white. Inactive windows use 55% CSS shading to
+  compensate for AppKit lightening the material.
 - **Older macOS** — Use an active HUD NSVisualEffectView with the same radius.
   Both Mac paths mask the content layer, including the webview, and invalidate
   the shadow after changing the material.
@@ -29,6 +31,10 @@ HTML, body and root remain transparent. Only the browser applies CSS blur.
   contrast or forced colors remove the native effect. CSS starts solid while
   awaiting the desktop response. Forced colors use native checkboxes and
   system outlines.
+
+On Mac, the runtime window config enables an overlay title bar with native
+close, minimize and zoom buttons. The desktop search field sits directly on
+the material. Its caret and the divider below it indicate focus.
 
 Only `clear` opts into Clear under `formulasnap-glass-style`. Missing, invalid
 or inaccessible values give Regular. The retired `formulasnap-background-blur`
@@ -47,9 +53,10 @@ do not cover every text state or display profile.
 
 | Material and background | Shell label #c3ccda | Selected equation #f7f9ff |
 | --- | ---: | ---: |
-| Regular over white | 7.96:1 | 12.48:1 |
-| Clear over white | 5.44:1 | 10.78:1 |
-| Regular over dark | 10.99:1 | 14.12:1 |
+| Regular over white | 5.22:1 | 8.30:1 |
+
+These values are for the focused window with native title bar controls.
+Repeat both styles over light and dark backgrounds when changing the tint.
 
 The web library and Settings fit at 320 CSS px in Chromium and WebKit.
 The automated checks include 33 frontend tests and seven Rust tests. The

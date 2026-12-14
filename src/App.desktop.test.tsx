@@ -31,6 +31,9 @@ it.each([["junk", "regular"], ["clear", "clear"], ["regular", "regular"]])(
     fireEvent.click(screen.getByTitle("Open Settings"));
     const style = await screen.findByLabelText<HTMLSelectElement>("Glass");
     expect(style.value).toBe(expected);
+    expect(document.querySelector(".panel")?.getAttribute("data-glass")).toBe(expected);
+    // AppKit supplies all three window buttons outside the webview.
+    expect(screen.queryByRole("button", { name: /^(Close|Minimize|Maximize)$/ })).toBeNull();
     expect(document.querySelector<HTMLElement>(".panel")?.style.getPropertyValue("--window-radius")).toBe("24px");
     fireEvent.change(style, { target: { value: "clear" } });
     expect(localStorage.getItem("formulasnap-glass-style")).toBe("clear");

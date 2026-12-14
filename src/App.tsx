@@ -101,6 +101,7 @@ function App() {
   const [reduceTransparency, setReduceTransparency] = useState(() => readSetting(REDUCE_KEY) === "true");
   const [clearGlass, setClearGlass] = useState(() => isDesktop && readSetting(GLASS_KEY) === "clear");
   const [material, setMaterial] = useState<Material>();
+  const [inactive, setInactive] = useState(() => isDesktop && !document.hasFocus());
   useEffect(() => {
     saveSetting(REDUCE_KEY, String(reduceTransparency));
     if (!isDesktop) return;
@@ -121,11 +122,15 @@ function App() {
     };
     void apply();
     media.addEventListener("change", apply);
-    window.addEventListener("focus", apply);
+    const focus = () => { setInactive(false); void apply(); };
+    const blur = () => setInactive(true);
+    window.addEventListener("focus", focus);
+    window.addEventListener("blur", blur);
     return () => {
       revision++;
       media.removeEventListener("change", apply);
-      window.removeEventListener("focus", apply);
+      window.removeEventListener("focus", focus);
+      window.removeEventListener("blur", blur);
     };
   }, [reduceTransparency, clearGlass]);
   const mode = reduceTransparency ? "solid" : isDesktop ? material?.mode ?? "solid" : "web";
@@ -557,16 +562,10 @@ function App() {
   return (
     <main className={isDesktop ? "app" : "app browser-app"}>
       <div className={`panel${mode === "solid" ? " reduce-transparency" : ""}`} data-material={mode}
+        data-inactive={inactive || undefined}
+        data-glass={mode === "glass" ? (clearGlass ? "clear" : "regular") : undefined}
         style={material && { "--window-radius": `${material.radius}px` } as CSSProperties}>
         <div className={`heading-row ${isWindows ? "windows" : "mac"}`} data-tauri-drag-region>
-          {isDesktop && !isWindows && <div className="traffic-lights">
-            <button className="close" title="Close" aria-label="Close" onClick={() => appWindow?.close()}>
-              <XIcon aria-hidden weight="bold" />
-            </button>
-            <button className="minimize" title="Minimize" aria-label="Minimize" onClick={() => appWindow?.minimize()}>
-              <MinusIcon aria-hidden weight="bold" />
-            </button>
-          </div>}
           {isDesktop ? <h1 data-tauri-drag-region>FormulaSnap</h1> : <div>
             <h2 id="library-heading">Formula library</h2>
             <p className="subtitle">Search, explore, and make the useful ones yours.</p>

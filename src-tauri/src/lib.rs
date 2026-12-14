@@ -21,6 +21,18 @@ fn reveal(app: &tauri::AppHandle) {
 }
 
 pub fn run() {
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "macos")]
+    let context = {
+        // Keep AppKit's real close, minimize and zoom controls over full-size content.
+        let mut context = context;
+        let main = &mut context.config_mut().app.windows[0];
+        main.decorations = true;
+        main.title_bar_style = tauri::TitleBarStyle::Overlay;
+        main.hidden_title = true;
+        main.traffic_light_position = Some(tauri::utils::config::LogicalPosition { x: 20., y: 34. });
+        context
+    };
     let builder = tauri::Builder::default();
     // Must be the first plugin: a second launch on Windows shows this window and exits.
     #[cfg(target_os = "windows")]
@@ -60,6 +72,6 @@ pub fn run() {
             app.manage(Mutex::new(shortcuts::initialize(app.handle())?));
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
