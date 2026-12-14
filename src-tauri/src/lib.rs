@@ -49,19 +49,11 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             set_always_on_top,
-            appearance::set_backdrop_blur,
+            appearance::set_window_material,
             shortcuts::get_shortcut,
             shortcuts::set_shortcut
         ])
         .setup(move |app| {
-            // Apply the approved Frosted shell at 9px until the frontend restores
-            // the user's saved preference. No fixed-radius lens above the blur.
-            #[cfg(target_os = "macos")]
-            if let Some(window) = app.get_webview_window("main") {
-                if let Err(error) = appearance::apply(&window, 9, false) {
-                    eprintln!("Could not apply window backdrop: {error}");
-                }
-            }
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
             app.handle().plugin(tauri_plugin_process::init())?;
