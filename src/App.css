@@ -84,7 +84,7 @@ h1 {
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
 
-  background: rgb(255 255 255 / 0.065);
+  background: linear-gradient(rgb(255 255 255 / 0.065) 0 0), var(--search-well, transparent);
   color: white;
 
   outline: none;
@@ -97,7 +97,7 @@ background 0.2s ease,
 }
 
 .search:focus {
-  background: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(rgb(255 255 255 / 0.12) 0 0), var(--search-well, transparent);
   border-color: #b1bed0;
 
   box-shadow:
@@ -138,7 +138,7 @@ background 0.2s ease,
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
 
-  background: rgb(255 255 255 / 0.035);
+  background: linear-gradient(rgb(255 255 255 / 0.035) 0 0), var(--reading-well, transparent);
 
   transition:
 background 0.15s ease,
@@ -148,7 +148,7 @@ background 0.15s ease,
 
 .formula-card.selected {
   border-color: rgb(190 218 255 / 0.55);
-  background: rgb(166 205 255 / 0.12);
+  background: linear-gradient(rgb(166 205 255 / 0.14) 0 0), var(--reading-well, transparent);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.13);
 }
 
@@ -331,7 +331,7 @@ background 0.15s ease,
   padding: 14px 16px;
 
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
+  background: linear-gradient(rgb(255 255 255 / 0.06) 0 0), var(--reading-well, transparent);
 }
 
 .setting-row p {
@@ -365,7 +365,7 @@ background 0.15s ease,
   padding: 10px 12px;
   margin-top: 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  background: linear-gradient(rgb(255 255 255 / 0.06) 0 0), var(--reading-well, transparent);
 }
 
 .update-status p {
@@ -728,8 +728,8 @@ background 0.15s ease,
 .shortcut-controls button:focus-visible { outline: 2px solid #98b6ff; outline-offset: 2px; }
 
 /* One native glass shell, with quiet translucent content and a brighter control rim. */
-.formula-card:hover { background: rgb(255 255 255 / 0.07); }
-.formula-card.selected:hover { background: rgb(166 205 255 / 0.16); }
+.formula-card:hover { background: linear-gradient(rgb(255 255 255 / 0.07) 0 0), var(--reading-well, transparent); }
+.formula-card.selected:hover { background: linear-gradient(rgb(166 205 255 / 0.18) 0 0), var(--reading-well, transparent); }
 .formula-actions > button:last-child {
   color: #f6f9ff;
   background: linear-gradient(160deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.06));
@@ -749,7 +749,7 @@ background 0.15s ease,
 .library-scope button:focus-visible, .switch:has(input:focus-visible), .formula-provenance a:focus-visible { outline: 2px solid #b8d8ff; outline-offset: 3px; }
 .formula-provenance { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 0.14); }
 .formula-provenance a { display: inline-block; color: #c4dfff; margin-top: 8px; font-size: 12px; text-underline-offset: 3px; }
-.panel.reduce-transparency { background: #202c3d; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.panel.reduce-transparency { background: #202c3d; backdrop-filter: none; -webkit-backdrop-filter: none; --reading-well: transparent; --search-well: transparent; }
 .blur-setting { display: block; }
 .blur-heading, .blur-scale { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .blur-heading output { color: #edf3ff; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -778,9 +778,15 @@ background 0.15s ease,
   .panel { padding: 16px; }
 }
 
-/* Watermelon-inspired controls, rebuilt for the compact Frosted shell. */
+/* Watermelon-inspired controls, rebuilt for the compact Frosted shell.
+   Readability over bright desktops: the WindowServer blur cannot see how light
+   the desktop is, so the shell tint (58%) plus a navy reading well behind
+   cards, settings rows and search keep text dark-backed on white. On dark
+   wallpaper the extra navy is nearly invisible. Solid fallbacks clear the wells. */
 .panel {
-  background: rgb(12 19 30 / .32);
+  --reading-well: rgb(12 19 30 / .40);
+  --search-well: rgb(12 19 30 / .30);
+  background: rgb(12 19 30 / .58);
   border-color: transparent;
   box-shadow: none;
 }
@@ -828,5 +834,5 @@ background 0.15s ease,
   .topic-chevron { width: 44px; top: 0; bottom: 0; right: 0; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .panel { background: #202c3d; }
+  .panel { background: #202c3d; --reading-well: transparent; --search-well: transparent; }
 }

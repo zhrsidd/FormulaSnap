@@ -125,7 +125,8 @@ run it. There is no lint script. The release workflow runs `npm ci`, `npm test` 
 `docs/liquid-glass.md` and `docs/recreated-components.md` record the approved design. The owner chose it
 from a side-by-side comparison; do not restyle it unasked.
 
-- **One Frosted shell.** Navy `#0c131e` tint, 9 px background blur by default (adjustable 0 to 40 px in
+- **One Frosted shell.** Navy `#0c131e` tint at 58% plus a 40% navy reading well behind cards, settings rows
+  and search (so text stays readable over white desktops), 9 px background blur by default (adjustable 0 to 40 px in
   Settings, saved, with a reset), no decorative outer border, top gradient or rim highlight. Cards and
   focus indicators keep their boundaries.
 - **Palette.** White `#f7f9ff` for equations, `#c3ccda` for supporting labels, `#bddaff` for keyboard
